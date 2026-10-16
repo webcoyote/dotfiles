@@ -29,15 +29,15 @@ done < <(git for-each-ref refs/heads/ "--format=%(refname:short)")
 
 [[ "${#branches[@]}" == 0 ]] && printf >&2 '\nNo merged branches to delete...\n' && exit
 
-if [[ -z "${FORCE:-}" ]]; then
-    echo ''
-    echo 'Planning to delete these merged branches:'
-    echo ''
-    printf '%s\n' "${branches[@]}"
-    echo ''
-    printf 'Delete locally? Press [Enter] to continue...'
-    read -r _
-fi
+# if [[ -z "${FORCE:-}" ]]; then
+#     echo ''
+#     echo 'Planning to delete these merged branches:'
+#     echo ''
+#     printf '%s\n' "${branches[@]}"
+#     echo ''
+#     printf 'Delete locally? Press [Enter] to continue...'
+#     read -r _
+# fi
 
 git branch -d "${branches[@]}"
 

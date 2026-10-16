@@ -9,7 +9,7 @@ trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
 if [[ $# -eq 0 ]]; then
     NAME="$(basename "$PWD")"
 else
-    NAME="$@"
+    NAME="$*"
 fi
 
-cmux rename-workspace "$NAME"
+CMUX_QUIET=1 cmux rename-workspace "$NAME"
