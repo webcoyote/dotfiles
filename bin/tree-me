@@ -32,6 +32,9 @@ Commands:
   prune                         Remove worktree administrative files
   shellenv                      Output shell function for auto-cd (source this)
 
+Commands can be shortened to any unambiguous prefix: "tree-me l" is list,
+"tree-me c" is create, "tree-me pru" is prune. "s" and "p" are ambiguous.
+
 Options:
   -f, --force                   For remove: drop a worktree with uncommitted
                                 changes, and skip confirmation for patterns or
@@ -214,9 +217,53 @@ checkout_pr() {
     echo "TREE_ME_CD:$path"
 }
 
-repo=$(get_repo_name)
-command="$1"
+# Expand an unambiguous command prefix to the full command name ("l" → "list",
+# "pru" → "prune"). An exact name or alias always wins, so "pr" is never
+# ambiguous with "prune". Aliases collapse into the command they stand for, so
+# "r" (remove, rm) is unambiguous. The undocumented checkout/co aliases work
+# only when typed in full, so they don't make "c" ambiguous with "create".
+# Anything that matches nothing is passed through for the dispatcher to reject.
+resolve_command() {
+    local input="$1" name canonical seen
+    local -a matches=()
+
+    case "$input" in
+        ""|-*) echo "$input"; return 0 ;;
+        checkout|co|switch|sw) echo switch; return 0 ;;
+        list|ls) echo list; return 0 ;;
+        remove|rm) echo remove; return 0 ;;
+        create|pr|prune|shellenv|help) echo "$input"; return 0 ;;
+    esac
+
+    for name in switch sw create pr list ls remove rm prune shellenv help; do
+        [[ "$name" == "$input"* ]] || continue
+        case "$name" in
+            sw) canonical=switch ;;
+            ls) canonical=list ;;
+            rm) canonical=remove ;;
+            *) canonical="$name" ;;
+        esac
+        for seen in ${matches[@]+"${matches[@]}"}; do
+            [ "$seen" = "$canonical" ] && continue 2
+        done
+        matches+=("$canonical")
+    done
+
+    case ${#matches[@]} in
+        0) echo "$input" ;;
+        1) echo "${matches[0]}" ;;
+        *)
+            echo "Error: Ambiguous command '$input' (could be: ${matches[*]})" >&2
+            return 1
+            ;;
+    esac
+}
+
+command=$(resolve_command "$1") || exit 1
 shift
+
+# Resolved after the command so a mistyped command fails before touching git.
+repo=$(get_repo_name)
 
 case "$command" in
     shellenv)
@@ -233,10 +280,23 @@ tree-me() {
     return $exit_code
 }
 
+# Print "switch" or "remove" if the word names one of those commands, by full
+# name, alias, or unambiguous prefix; print nothing otherwise. These are the
+# commands whose argument completes to a worktree.
+_tree_me_branch_command() {
+    case "$1" in
+        co|checkout) echo switch ;;
+        rm) echo remove ;;
+        sw*) [[ switch == "$1"* ]] && echo switch ;;
+        r*) [[ remove == "$1"* ]] && echo remove ;;
+    esac
+    return 0
+}
+
 _tree_me_worktree_candidates() {
     local command="$1" include_detached=0
     case "$command" in
-        remove|rm) include_detached=1 ;;
+        remove) include_detached=1 ;;
     esac
     git worktree list --porcelain 2>/dev/null | awk -v include_detached="$include_detached" '
         /^worktree / { count++ }
@@ -263,14 +323,16 @@ if [ -n "$BASH_VERSION" ]; then
         # Complete branch names for switch/remove/rm. Keyed off the subcommand
         # rather than the previous word so a flag before the branch (rm -f) does
         # not turn completion off.
-        case "${COMP_WORDS[1]}" in
-            co|checkout|switch|sw|remove|rm)
+        local branch_command
+        branch_command=$(_tree_me_branch_command "${COMP_WORDS[1]}")
+        case "$branch_command" in
+            switch|remove)
                 local candidates
-                candidates=$(_tree_me_worktree_candidates "${COMP_WORDS[1]}")
+                candidates=$(_tree_me_worktree_candidates "$branch_command")
                 # Offered only once a dash is typed, so a lone branch still
                 # completes on its own rather than tying with the flag.
-                case "${COMP_WORDS[1]}" in
-                    remove|rm)
+                case "$branch_command" in
+                    remove)
                         [[ "$cur" == -* ]] && candidates="$candidates -f"
                         ;;
                 esac
@@ -305,13 +367,15 @@ if [ -n "$ZSH_VERSION" ]; then
         else
             # Not pinned to CURRENT == 3, so a flag before the branch (rm -f)
             # does not turn completion off.
-            case "$words[2]" in
-                checkout|co|switch|sw|remove|rm)
-                    candidates=(${(f)"$(_tree_me_worktree_candidates "$words[2]")"})
+            local branch_command
+            branch_command=$(_tree_me_branch_command "$words[2]")
+            case "$branch_command" in
+                switch|remove)
+                    candidates=(${(f)"$(_tree_me_worktree_candidates "$branch_command")"})
                     # Offered only once a dash is typed, so a lone branch still
                     # completes on its own rather than tying with the flag.
-                    case "$words[2]" in
-                        remove|rm)
+                    case "$branch_command" in
+                        remove)
                             [[ "$words[CURRENT]" == -* ]] && \
                                 candidates+=('-f:Force removal; repeat for a locked worktree')
                             ;;
@@ -326,7 +390,7 @@ fi
 EOF
         ;;
 
-    checkout|co|switch|sw)
+    switch)
         branch="${1:?Branch name required. Usage: tree-me switch <branch>}"
         path="$WORKTREE_ROOT/$repo/$branch"
 
@@ -390,11 +454,11 @@ EOF
         checkout_pr "$input"
         ;;
 
-    list|ls)
+    list)
         git worktree list
         ;;
 
-    remove|rm)
+    remove)
         # -f is repeatable and forwarded to git as-is, so git's own advice
         # ("use 'remove -f -f' to override") is directly runnable here: one -f
         # removes a worktree with uncommitted changes, two also removes a
