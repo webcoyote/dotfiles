@@ -8,8 +8,11 @@ trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
 
 if [[ $# -eq 0 ]]; then
     NAME="$(basename "$PWD")"
+    BRANCH="$(git symbolic-ref --short -q HEAD 2>/dev/null || true)"
+    [[ "$NAME" != "$BRANCH" ]] || BRANCH=""
 else
     NAME="$*"
+    BRANCH=""
 fi
 
-CMUX_QUIET=1 cmux rename-workspace "$NAME"
+CMUX_QUIET=1 cmux rename-workspace "$NAME $BRANCH"
