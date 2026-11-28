@@ -60,6 +60,7 @@ export GPG_TTY
 #fi
 
 # misc aliases
+alias b=backlog
 alias clod="/Users/Shared/sv-pat/personal/sandbox/clodpod/clod --no-graphics"
 alias c=claude
 alias d=docker
@@ -214,3 +215,4 @@ export WORKTREE_ROOT="/Users/Shared/sv-pat/worktrees"
 
 # for ripgrep
 export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
+
