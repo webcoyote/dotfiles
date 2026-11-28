@@ -39,7 +39,7 @@
 [push]
    default = current
 [commit]
-   gpgsign = true
+   gpgsign = false
 [submodule]
    recurse = true
 [rebase]
