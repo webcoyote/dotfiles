@@ -24,7 +24,10 @@ DIR="${DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}" || DIR="$HOME"
 cd "$DIR"
 warn "Running claude in ${DIR/#$HOME/\~} with --dangerously-skip-permissions"
 
-exec "$HOME/.local/bin/claude" \
+HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-"$(brew --prefix)"}"
+CLAUDE="$HOMEBREW_PREFIX/bin/claude"
+
+exec "$CLAUDE" \
   --dangerously-skip-permissions \
   --append-system-prompt "${PROMPT:-$DEFAULT_PROMPT}" \
   "$@"

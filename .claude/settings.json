@@ -6,6 +6,10 @@
     "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "true"
   },
   "includeCoAuthoredBy": false,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
   "hooks": {
     "PreToolUse": [
       {
@@ -61,9 +65,11 @@
     }
   },
   "alwaysThinkingEnabled": false,
-  "voiceEnabled": true,
+  "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
+  "voiceEnabled": true,
   "feedbackSurveyState": {
     "lastShownTime": 1754086709267
-  }
+  },
+  "model": "fable"
 }
