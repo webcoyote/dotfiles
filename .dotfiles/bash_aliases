@@ -17,9 +17,12 @@ path_append() {
     fi
 }
 
-# Safety
-alias cp='cp -i'
-alias mv='mv -i'
+# Safety, except for sandboxes
+if [[ -z "${SV_PROFILE:-}" && -z "${SV2_HOST_USER:-}" ]]; then
+    # set -o noclobber -- cmux doesn't like this; they wouldn't accept my PR for it either
+    alias cp='cp -i'
+    alias mv='mv -i'
+fi
 
 # user bin directories
 path_prepend "$HOME/.local/bin"
@@ -121,7 +124,8 @@ fi
 alias ga='git add'
 alias gb='git branch'
 alias ggc='git -c commit.gpgsign=false commit -v'
-alias gco='git checkout'
+alias gre='git restore'
+alias gsw='git switch'
 alias gpp='git pull --prune'
 alias gst='git status -sb | less -RF'
 alias gl='git lola'

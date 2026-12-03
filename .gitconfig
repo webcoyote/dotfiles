@@ -1,7 +1,7 @@
 [user]
    name = Patrick Wyatt
    email = pat@codeofhonor.com
-   signingkey = 237DED3395984548
+   signingkey = 237DED3395984548 # pragma: allowlist secret
 
 # Platform-specific include files
 # https://medium.com/doing-things-right/platform-specific-gitconfigs-and-the-wonderful-includeif-7376cd44994d
@@ -95,5 +95,8 @@
 [safe]
    directory = /Users/Shared/sv-pat/*
 [hook "multi-pre-commit"]
-   event = pre-commit
-   command = /Users/Shared/sv-pat/user/git-multi-hook/hooks/pre-commit
+	event = pre-commit
+	command = /Users/sandvault/pat/default/code/git-multi-hook/hooks/pre-commit
+[hook "multi-post-merge"]
+	event = post-merge
+	command = /Users/sandvault/pat/default/code/git-multi-hook/hooks/post-merge
