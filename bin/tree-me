@@ -72,7 +72,7 @@ fi
 
 # Get repo name from git
 get_repo_name() {
-    basename "$(git remote get-url origin 2>/dev/null || git rev-parse --show-toplevel)" .git
+    basename "$(git remote get-url origin 2>/dev/null || git rev-parse --show-toplevel 2>/dev/null)" .git
 }
 
 # Source shared helpers
@@ -264,6 +264,12 @@ shift
 
 # Resolved after the command so a mistyped command fails before touching git.
 repo=$(get_repo_name)
+
+# patw: if root has a relative path then add worktree inside the git directory
+if [[ "$WORKTREE_ROOT" != /* ]]; then
+    WORKTREE_ROOT="$(cd "$(git rev-parse --git-common-dir &>/dev/null)" && pwd)/$WORKTREE_ROOT"
+    repo=
+fi
 
 case "$command" in
     shellenv)

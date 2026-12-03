@@ -210,9 +210,7 @@ fi
 # For my iOS app build scripts
 export DEVICE_NAME=P13
 
-# For `tree-me`
-export WORKTREE_ROOT="/Users/Shared/sv-pat/worktrees"
-
-# for ripgrep
-export RIPGREP_CONFIG_PATH="$HOME/.ripgreprc"
-
+# For my updated tree-me: use a relative path so that worktrees are created
+# inside the .git directory. Do not use the name "worktrees" as that is
+# used by git itself.
+export WORKTREE_ROOT=myworktrees
