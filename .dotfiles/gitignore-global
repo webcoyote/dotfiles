@@ -36,7 +36,8 @@ Thumbs.db
 *~
 /logs/
 
-# Claude Code
+# Local files
+.gitconfig.local
 .claude/settings.local.json
 
 # Backlog-md
