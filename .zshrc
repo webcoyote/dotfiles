@@ -1,25 +1,55 @@
 ##############
 # Zsh
 ##############
-autoload -Uz +X compinit && compinit
+
+# Only allow unique entries in path/fpath
+typeset -U path fpath
+
+# History
+HISTFILE=~/.zsh_history
+HISTSIZE=100000
+SAVEHIST=100000
+setopt share_history hist_ignore_all_dups hist_ignore_space hist_reduce_blanks extended_history
+
+# General options
+setopt interactive_comments auto_cd no_beep
+
+# Completion: full (audited) init at most once a day, otherwise use cached dump
+autoload -Uz compinit
+() {
+    # In a sandvault sandbox, completion dirs belong to the host user, so
+    # compaudit flags them as insecure and compinit would prompt on every
+    # shell start. -i skips those dirs silently. Outside the sandbox, keep
+    # the normal check so a genuinely insecure dir still gets reported.
+    local opt_i="-i"
+    if [[ -z "${SV_PROFILE:-}" && -z "${SV2_HOST_USER:-}" ]]; then
+        opt_i=
+    fi
+
+    setopt local_options extended_glob
+    if [[ -n ~/.zcompdump(#qN.mh+24) ]]; then
+        compinit $opt_i
+    else
+        compinit $opt_i -C
+    fi
+}
 
 # Case insensitive tab completion
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*' 'l:|=* r:|=*'
 
-# auto-fill the first viable candidate for tab completion
-setopt menucomplete
+# Navigable completion menu
+zstyle ':completion:*' menu select
+zstyle ':completion:*' use-cache on
+zstyle ':completion:*' cache-path ~/.zsh/cache
 
-# vi-editing on command line
+# vi-editing on command line, with common emacs keys kept in insert mode
 bindkey -v
-
-# Fix zsh bug where tab completion hangs on git commands
-# https://superuser.com/a/459057
-__git_files () {
-    _wanted files expl 'local files' _files
-}
-
-# Only allow unique entries in path
-typeset -U path
+KEYTIMEOUT=1
+bindkey '^R' history-incremental-search-backward
+bindkey '^A' beginning-of-line
+bindkey '^E' end-of-line
+bindkey '^W' backward-kill-word
+bindkey '^?' backward-delete-char   # backspace past where insert mode started
 
 # aliases for bash/zsh
 [[ -f "$HOME/.dotfiles/bash_aliases" ]] && source "$HOME/.dotfiles/bash_aliases"
