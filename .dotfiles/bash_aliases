@@ -63,7 +63,6 @@ export GPG_TTY
 #fi
 
 # misc aliases
-alias b=backlog
 alias clod="/Users/Shared/sv-pat/personal/sandbox/clodpod/clod --no-graphics"
 alias c=claude
 alias d=docker
@@ -218,3 +217,7 @@ export DEVICE_NAME=P13
 # inside the .git directory. Do not use the name "worktrees" as that is
 # used by git itself.
 export WORKTREE_ROOT=myworktrees
+
+# Keep backlog-md databases in a separate folder and symlink
+# to avoid nasty surprises when using git clean :(
+export BACKLOGS_DIR="/Users/sandvault/$USER/default/backlogs"

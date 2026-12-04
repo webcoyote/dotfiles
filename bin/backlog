@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+
+RED='\033[0;31m'
+YELLOW='\033[1;33m'
+NC='\033[0m' # No Color
+
+warn() {
+    echo >&2 -e "⚠️ ${YELLOW}$*${NC}"
+}
+
+error() {
+    echo >&2 -e "❌ ${RED}$*${NC}"
+}
+
+abort () {
+    error "$*"
+    exit 1
+}
+
+# Ensure the repo's backlog directory is a symlink into $BACKLOGS_DIR.
+ensure_backlog_symlink() {
+    local top="$1"
+    local common repo_name target name path found=""
+
+    # Use the common git dir so worktrees share the main repo's backlog.
+    common="$(git rev-parse --path-format=absolute --git-common-dir)"
+    repo_name="$(basename "$(dirname "$common")")"
+    target="$BACKLOGS_DIR/$repo_name/backlog"
+
+    for name in backlog .backlog; do
+        path="$top/$name"
+        if [[ -L "$path" ]]; then
+            local actual
+            actual="$(readlink "$path")"
+            if [[ "${actual%/}" != "${target%/}" ]]; then
+                abort "$path links to '$actual'; expected '$target'"
+            fi
+            found="$path"
+        elif [[ -e "$path" ]]; then
+            abort "$path is not a symlink; move it to '$target' and symlink it"
+        fi
+    done
+
+    mkdir -p "$target"
+    if [[ -z "$found" ]]; then
+        ln -s "$target" "$top/.backlog"
+        warn "created symlink $top/.backlog -> $target"
+    fi
+}
+
+if [[ -z "${BACKLOGS_DIR:-}" ]]; then
+    abort "BACKLOGS_DIR is not set"
+fi
+
+# If this is a git repository, then ensure that it is a symlink
+# to a directory outside that repo. Why? Because it is so easy
+# to accidently blast the backlog files using git clean.
+# Restoring a symlink is easy; restoring the data: impossible.
+DIR="$(git rev-parse --show-toplevel 2>/dev/null)" || true
+if [[ -n "${DIR:-}" ]]; then
+    ensure_backlog_symlink "$DIR"
+fi
+
+# Execute the real backlog command
+HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-"$(brew --prefix)"}"
+exec "$HOMEBREW_PREFIX/bin/backlog" "$@"
