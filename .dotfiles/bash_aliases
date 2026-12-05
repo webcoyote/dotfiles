@@ -68,6 +68,7 @@ alias c=claude
 alias d=docker
 alias p=podman
 alias less='less -R'
+alias rgh='rg --help | less'
 
 # Search history
 h () {
