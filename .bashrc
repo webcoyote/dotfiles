@@ -160,3 +160,5 @@ complete -d cd
 
 # aliases for bash/zsh
 [[ -f "$HOME/.dotfiles/bash_aliases" ]] && source "$HOME/.dotfiles/bash_aliases"
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi

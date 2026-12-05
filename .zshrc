@@ -56,3 +56,5 @@ bindkey '^?' backward-delete-char   # backspace past where insert mode started
 
 # NPM completions
 [[ -f "$HOME/.dotfiles/npm_completions" ]] && source "$HOME/.dotfiles/npm_completions"
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
