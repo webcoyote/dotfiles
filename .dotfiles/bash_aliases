@@ -195,12 +195,6 @@ if command -v fd &>/dev/null ; then
   export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 fi
 
-if command -v tree-me &>/dev/null ; then
-    # shellcheck source=/dev/null
-    source <(tree-me shellenv)
-    alias t=tree-me
-fi
-
 
 ##############
 # SSH
@@ -214,11 +208,6 @@ fi
 ##############
 # For my iOS app build scripts
 export DEVICE_NAME=P13
-
-# For my updated tree-me: use a relative path so that worktrees are created
-# inside the .git directory. Do not use the name "worktrees" as that is
-# used by git itself.
-export WORKTREE_ROOT=myworktrees
 
 # Keep backlog-md databases in a separate folder and symlink
 # to avoid nasty surprises when using git clean :(
