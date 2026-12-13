@@ -58,3 +58,10 @@ bindkey '^?' backward-delete-char   # backspace past where insert mode started
 [[ -f "$HOME/.dotfiles/npm_completions" ]] && source "$HOME/.dotfiles/npm_completions"
 
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+
+# rename cmux workspace
+if [[ -z "${SV_HOST_USER:-}" ]]; then
+    if [[ -f "$HOME/.dotfiles/cmux-rename-workspace.zsh" ]]; then
+        source "$HOME/.dotfiles/cmux-rename-workspace.zsh"
+    fi
+fi
