@@ -18,7 +18,7 @@ path_append() {
 }
 
 # Safety, except for sandboxes
-if [[ -z "${SV_PROFILE:-}" && -z "${SV2_HOST_USER:-}" ]]; then
+if [[ -z "${SV_HOST_USER:-}" ]]; then
     # set -o noclobber -- cmux doesn't like this; they wouldn't accept my PR for it either
     alias cp='cp -i'
     alias mv='mv -i'
@@ -69,6 +69,7 @@ alias d=docker
 alias p=podman
 alias less='less -R'
 alias rgh='rg --help | less'
+alias sc='sv2 claude'
 
 # Search history
 h () {
@@ -128,8 +129,8 @@ alias gre='git restore'
 alias gsw='git switch'
 alias gpp='git pull --prune'
 alias gst='git status -sb | less -RF'
-alias gl='git lol --color=always | head -n 20'
-alias glb='git lol'
+alias gl='git lola --color=always | head -n 20'
+alias glo='git lol'
 alias gla='git lola'
 alias gcp='git cherry-pick'
 alias gcm='git commit'

@@ -22,7 +22,7 @@ autoload -Uz compinit
     # shell start. -i skips those dirs silently. Outside the sandbox, keep
     # the normal check so a genuinely insecure dir still gets reported.
     local opt_i="-i"
-    if [[ -z "${SV_PROFILE:-}" && -z "${SV2_HOST_USER:-}" ]]; then
+    if [[ -z "${SV_HOST_USER:-}" ]]; then
         opt_i=
     fi
 
