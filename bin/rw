@@ -20,4 +20,4 @@ else
     BRANCH=""
 fi
 
-CMUX_QUIET=1 cmux rename-workspace "$NAME $BRANCH"
+CMUX_QUIET=1 cmux rename-workspace "$NAME $BRANCH" >/dev/null
