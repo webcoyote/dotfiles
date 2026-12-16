@@ -65,3 +65,5 @@ if [[ -z "${SV_HOST_USER:-}" ]]; then
         source "$HOME/.dotfiles/cmux-rename-workspace.zsh"
     fi
 fi
+
+source <(sv2 completions zsh)
