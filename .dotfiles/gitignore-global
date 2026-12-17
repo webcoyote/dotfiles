@@ -42,3 +42,6 @@ Thumbs.db
 
 # Backlog-md
 .backlog
+
+# Temp directory
+/tmp/
