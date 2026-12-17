@@ -14,6 +14,8 @@
 #
 # SYMBOL LEGEND:
 # 🤖 Model indicator
+# 📦 vm              Running inside virtual machine
+# 🔒 sv:PROFILE      Running inside sandvault (SV_PROFILE)
 # 📁 Current directory
 # Git status icons:
 #   ✓  Clean repository (green)
@@ -41,7 +43,7 @@ readonly YELLOW='\033[93m'    # Bright yellow for modified git status
 readonly RED='\033[91m'       # Bright red for conflicts/errors
 readonly PURPLE='\033[95m'    # Bright purple for directory
 readonly CYAN='\033[96m'      # Bright cyan for python venv
-readonly WHITE='\033[97m'     # Bright white for time
+#readonly WHITE='\033[97m'     # Bright white for time
 readonly GRAY='\033[37m' # Gray for separators
 readonly RESET='\033[0m'      # Reset colors
 readonly BOLD='\033[1m'       # Bold text
@@ -210,8 +212,20 @@ if [[ -f "$current_dir/package.json" ]]; then
     fi
 fi
 
+# Detect sandbox environments from the variables their launchers set
+sandbox_info=""
+
+if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" == "1" ]]; then
+    sandbox_info="${sandbox_info} ${GRAY}│${RESET} ${GREEN}📦 vm${RESET}"
+fi
+
+# sandvault (sv and sv2) exports SV_PROFILE into every session
+if [[ -n "${SV_PROFILE:-}" ]]; then
+    sandbox_info="${sandbox_info} ${GRAY}│${RESET} ${GREEN}🔒 sv:${SV_PROFILE:-default}${RESET}"
+fi
+
 # Build output string with smart separators
-output_string=" ${BLUE}🤖${RESET} ${BOLD}${BLUE}${model_name}${RESET} ${GRAY}│${RESET} ${PURPLE}📁${dir_display}${RESET}"
+output_string=" ${BLUE}🤖${RESET} ${BOLD}${BLUE}${model_name}${RESET}${sandbox_info} ${GRAY}│${RESET} ${PURPLE}📁${dir_display}${RESET}"
 
 # Add git info if present
 [[ -n "$git_info" ]] && output_string="${output_string}${git_info}"
