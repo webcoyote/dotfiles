@@ -51,19 +51,27 @@ bindkey '^E' end-of-line
 bindkey '^W' backward-kill-word
 bindkey '^?' backward-delete-char   # backspace past where insert mode started
 
+# Is this a virtual machine?
+if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" == "1" ]]; then
+    # Is a virtual machine: install VM homebrew packages
+    if [[ -f "$HOME/user/VM-Brewfile" ]] && command -v brew >/dev/null 2>&1; then
+        if ! brew bundle check --no-upgrade --file="$HOME/user/VM-Brewfile" >/dev/null 2>&1; then
+            HOMEBREW_NO_ASK=1 brew bundle install --no-upgrade --file="$HOME/user/VM-Brewfile" \
+                || echo "WARNING: user Brewfile install failed" >&2
+        fi
+    fi
+elif [[ -z "${SV_SESSION_ID:-}" ]]; then
+    # Not a virtual machine: auto rename cmux workspaces
+    source "$HOME/.dotfiles/cmux-rename-workspace.zsh"
+fi
+
 # aliases for bash/zsh
 [[ -f "$HOME/.dotfiles/bash_aliases" ]] && source "$HOME/.dotfiles/bash_aliases"
 
 # NPM completions
 [[ -f "$HOME/.dotfiles/npm_completions" ]] && source "$HOME/.dotfiles/npm_completions"
 
+# Worktrunk completions
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
 
-# rename cmux workspace
-if [[ -z "${SV_HOST_USER:-}" ]]; then
-    if [[ -f "$HOME/.dotfiles/cmux-rename-workspace.zsh" ]]; then
-        source "$HOME/.dotfiles/cmux-rename-workspace.zsh"
-    fi
-fi
-
-source <(sv2 completions zsh)
+#source <(sv2 host completions zsh)
