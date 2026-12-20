@@ -3,7 +3,7 @@
 ##############
 
 # Only allow unique entries in path/fpath
-typeset -U path fpath
+typeset -U path PATH fpath FPATH
 
 # History
 HISTFILE=~/.zsh_history
@@ -73,5 +73,3 @@ fi
 
 # Worktrunk completions
 if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
-
-#source <(sv2 host completions zsh)
