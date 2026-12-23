@@ -62,7 +62,7 @@ if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" == "1" ]]; then
     fi
 elif [[ -z "${SV_SESSION_ID:-}" ]]; then
     # Not a virtual machine: auto rename cmux workspaces
-    source "$HOME/.dotfiles/cmux-rename-workspace.zsh"
+    source "$HOME/.dotfiles/rename-workspace.zsh"
 fi
 
 # aliases for bash/zsh

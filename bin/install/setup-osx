@@ -265,7 +265,6 @@ BrewApps+=(bat)                 # better cat
 BrewApps+=(blueutil)            # bluetooth from the command line
 BrewApps+=(bottom)              # CPU graph (replaces top)
 BrewApps+=(coreutils)           # replace old BSD command-line tools with GNU
-BrewApps+=(deno)                # node replacement; required for yt-dlp
 BrewApps+=(direnv)              # per-directory environment
 BrewApps+=(eza)                 # better ls
 BrewApps+=(fd)                  # better than unix `find`
@@ -312,7 +311,6 @@ brew install --quiet "${BrewApps[@]}"
 
 CaskApps=()
 CaskApps+=(1password)           # password management
-CaskApps+=(alt-tab)             # use Option-Tab as a better Alt-Tab
 CaskApps+=(discord)             # chat for play
 CaskApps+=(dotnet-sdk)          # C# language
 CaskApps+=(firefox)             # low market-share browser
@@ -320,9 +318,7 @@ CaskApps+=(ghostty)             # terminal by Mitchell Hashimoto that rocks
 CaskApps+=(google-chrome)       # spyware-riddled web browser
 CaskApps+=(hammerspoon)         # OS automation
 CaskApps+=(iina)                # media player
-CaskApps+=(iterm2)              # terminal
 CaskApps+=(lulu)                # software firewall
-CaskApps+=(menuwhere)           # keyboard access to menu-walking like in Windows
 CaskApps+=(microsoft-office)    # word/excel
 CaskApps+=(netnewswire)         # feed reader
 CaskApps+=(rectangle)           # hotkeys to position windows
@@ -330,13 +326,11 @@ CaskApps+=(scroll-reverser)     # reverse mouse wheel scrolling
 CaskApps+=(slack)               # chat for work
 CaskApps+=(steam)               # games
 CaskApps+=(sublime-text)        # better text editor
-CaskApps+=(swift-quit)          # quit apps with no documents
 CaskApps+=(tailscale)           # VPN
 CaskApps+=(thaw)                # menubar management
 CaskApps+=(visual-studio-code)  # development environment
 CaskApps+=(vivaldi)             # chrome-based web browser that supports UBlock Origin
 CaskApps+=(windows-app)         # remote desktop
-CaskApps+=(zed)                 # text editor
 CaskApps+=(zoom)                # chat for work
 brew install --quiet --cask "${CaskApps[@]}"
 
