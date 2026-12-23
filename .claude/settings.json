@@ -10,7 +10,6 @@
     "pr": ""
   },
   "includeCoAuthoredBy": false,
-  "model": "fable",
   "hooks": {
     "PreToolUse": [
       {
@@ -75,6 +74,39 @@
         "repo": "max-sixty/worktrunk"
       }
     }
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+
+      "Read(**/Cargo.lock)",
+      "Grep(**/Cargo.lock)",
+
+      "Read(**/pnpm-lock.yaml)",
+      "Grep(**/pnpm-lock.yaml)",
+      "Read(**/package-lock.json)",
+      "Grep(**/package-lock.json)",
+      "Read(**/yarn.lock)",
+      "Grep(**/yarn.lock)",
+      "Read(**/bun.lock)",
+      "Grep(**/bun.lock)",
+
+      "Read(**/*.xcodeproj/project.pbxproj)",
+      "Grep(**/*.xcodeproj/project.pbxproj)",
+      "Read(**/*.xcworkspace/xcuserdata/**)",
+      "Grep(**/*.xcworkspace/xcuserdata/**)",
+      "Read(**/Package.resolved)",
+      "Grep(**/Package.resolved)",
+
+      "Read(**/packages.lock.json)",
+      "Grep(**/packages.lock.json)",
+      "Read(**/*.Designer.cs)",
+      "Grep(**/*.Designer.cs)",
+      "Read(**/*.g.cs)",
+      "Grep(**/*.g.cs)"
+    ]
   },
   "alwaysThinkingEnabled": false,
   "tui": "fullscreen",
