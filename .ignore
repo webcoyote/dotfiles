@@ -1,6 +1,44 @@
+# RipGrep ignore these files:
+
+# git
 .git/
+
+# Build files
 node_modules/
 .build/
-DerivedData/
 .DerivedData/
+DerivedData/
+
+# Lockfiles
+Cargo.lock
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+bun.lock
+bun.lockb
+packages.lock.json
+Package.resolved
+
+# Swift / Xcode
+*.xcodeproj/project.pbxproj
+*.xcworkspace/xcuserdata/
+*.xcassets/
+
+# C# / .NET
+*.Designer.cs
+*.g.cs
+*.g.i.cs
+*ModelSnapshot.cs
+
+# TypeScript / Web
 *.min.js
+*.min.css
+*.map
+drizzle/meta/
+
+# Secrets & Keys
+.env*
+!.envrc
+!.env.example
+*.pem
+*.key
