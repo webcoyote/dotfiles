@@ -1,20 +1,14 @@
 # Env
-.env
-.env.*
-!example.env
+.env*
+!.envrc
 
 # Node
-
 node_modules/
 lib-cov/
 .esm-cache/
-
-# npm
-
 npm-debug.log
 
 # Text editors
-
 *.sublime-project
 *.sublime-workspace
 *.code-workspace
@@ -23,11 +17,9 @@ npm-debug.log
 *.vi
 
 # Override bad GitHub for Mac default
-
 !Icon
 
 # Always ignore
-
 .DS_Store
 Thumbs.db
 *.log

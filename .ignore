@@ -39,6 +39,5 @@ drizzle/meta/
 # Secrets & Keys
 .env*
 !.envrc
-!.env.example
 *.pem
 *.key
