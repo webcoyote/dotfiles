@@ -54,12 +54,14 @@ bindkey '^?' backward-delete-char   # backspace past where insert mode started
 # Is this a virtual machine?
 if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" == "1" ]]; then
     # Is a virtual machine: install VM homebrew packages
-    if [[ -f "$HOME/user/VM-Brewfile" ]] && command -v brew >/dev/null 2>&1; then
-        if ! brew bundle check --no-upgrade --file="$HOME/user/VM-Brewfile" >/dev/null 2>&1; then
-            HOMEBREW_NO_ASK=1 brew bundle install --no-upgrade --file="$HOME/user/VM-Brewfile" \
+    vm_brewfile="$HOME/.dotfiles/VM-Brewfile"
+    if [[ -f "$vm_brewfile" ]] && command -v brew >/dev/null 2>&1; then
+        if ! brew bundle check --no-upgrade --file="$vm_brewfile" >/dev/null 2>&1; then
+            HOMEBREW_NO_ASK=1 brew bundle install --no-upgrade --file="$vm_brewfile" \
                 || echo "WARNING: user Brewfile install failed" >&2
         fi
     fi
+    unset vm_brewfile
 elif [[ -z "${SV_SESSION_ID:-}" ]]; then
     # Not a virtual machine: auto rename cmux workspaces
     source "$HOME/.dotfiles/rename-workspace.zsh"
