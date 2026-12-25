@@ -1,6 +1,6 @@
 ---
 name: bash-programming
-description: Bash scripting guidance. Use when writing shell scripts.
+description: Bash style and error-handling rules (bash 3.2 + 5 compatible). Use when writing, editing, fixing or reviewing any bash/shell script (.sh, or files with a bash shebang).
 ---
 
 # Required preamble for EVERY script
@@ -10,46 +10,42 @@ description: Bash scripting guidance. Use when writing shell scripts.
 set -Eeuo pipefail
 trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    echo "$@"
+}
+
+{ main "$@"; exit $?; }
 ```
+
+Bash parses a function or `{ …; }` group whole before running it, so once `main`
+starts, edits to the file can't affect the run. Keep the `exit` (otherwise bash
+resumes reading the file after `main`) and put nothing after that line. Above
+`main`, only definitions and quick setup.
 
 # Style Rules
 
 ## DO:
-- Use inline code instead of functions unless reused
+- Use inline code instead of small functions unless reused
 - Show only errors and essential output (silent success)
 - Use short error messages: `{ echo >&2 "Swift required"; exit 1; }`
 - Use direct values instead of variables if only used once
-- Use `|| true` to ignore acceptable failures
 - Prefer `command -v cmd` over '[[ -x cmd ]]' to handle ACLs properly
-- Test with `shellcheck --check-sourced` before considering complete
+- Use terse messages and color output to help with readability
 
 ## DON'T:
-- Create print_status(), print_error() wrapper functions
 - Announce obvious actions ("Building...", "Installing...")
-- Add colors unless specifically requested
 - Add script version numbers unless requested
 - Wrap single commands in functions
 
-## Good Style Examples
+## Error handling (macOS bash 3.2 + bash 5, ShellCheck 0.12)
 
-```bash
-# Compact prerequisite check
-command -v swift &>/dev/null || { echo >&2 "Swift required"; exit 1; }
-
-# Direct conditional action
-[[ "$(uname)" == "Darwin" ]] && xattr -d com.apple.quarantine file 2>/dev/null || true
-```
-
-## Error handling (must work on macOS /bin/bash 3.2 and bash 5, and pass ShellCheck 0.12)
-
-- **`$(fn)` turns off `set -e` inside `fn`** (SC2311, enabled by `enable=check-set-e-suppressed` in .shellcheckrc): a failing step doesn't stop it; it keeps running and only its last status is returned. Checking for empty output doesn't catch this, because the function may still print a fallback value or partial output.
-  - Write `x="$(set -e; fn)"`, with `set -e;` right after the enclosing `$(`.
-  - Don't use `shopt -s inherit_errexit`: it needs bash 4.4+.
-- **Bash 5 ignores that inner `set -e` when the result is tested** (bash 3.2 honors it): `x=$(…) || …`, `x=$(…) && st=0 || st=$?`, `if`, `if !`, `[[ "$(…)" ]]`, and anywhere inside a function that was called from a condition.
-  - So a multi-step function whose result is tested must check its own steps: `x=$(…) || return 1`. One-command functions are fine.
-  - `set -E` carries the ERR trap into `$(…)`, so where the caller handles the failure, clear it: `$(set -e; trap - ERR; fn)`. Otherwise bash 3.2 prints error messages for failures that are expected.
-- **Expected failures inside a function** (grep/pgrep with no match, a cleanup command) need an explicit `|| true`; otherwise `set -e` now aborts there.
-- **Join steps with `&&` inside `{ a; b; } | …`:** when the pipeline's result is tested, a failure of `a` is otherwise masked by `b`.
-- **Never pipe into `grep -q` under pipefail** (SC2337): grep exits on the first match and the producer's SIGPIPE turns a match into a failure.
-  - Write `grep -q … <<< "$var"` or `grep -q … < <(cmd)`.
-- **.shellcheckrc has no key for checking sourced files** (`check-sources`, `check-sourced` → SC1107): use the CLI flag `-a`/`--check-sourced`.
+- Call functions as `x="$(set -e; fn)"`: `$(…)` disables `set -e` inside it (SC2311). No `inherit_errexit` (bash 4.4+).
+- Bash 5 still ignores that `set -e` when the result is tested (`||`, `&&`, `if`, `[[ "$(…)" ]]`, or a caller in a condition): multi-step functions must check each step, `x=$(…) || return 1`.
+- Where the caller handles the failure, also clear the trap: `$(set -e; trap - ERR; fn)`, or bash 3.2 prints spurious errors.
+- Add `|| true` to expected failures inside functions (no-match grep, cleanup).
+- In `{ a; b; } | …` whose result is tested, write `a && b`.
+- Never pipe into `grep -q` under pipefail (SIGPIPE): use `<<< "$var"` or `< <(cmd)`.
+- ShellCheck sourced files with `-a`/`--check-sourced`; .shellcheckrc has no key for it.
