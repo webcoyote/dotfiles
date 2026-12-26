@@ -101,6 +101,9 @@ esac
 # Disable dotnet telemetry
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 
+# Ruby 3.4 gem installs can hang on happy-eyeballs: https://github.com/ruby/rubygems/issues/8390
+export RUBY_TCP_NO_FAST_FALLBACK=1
+
 # One More Game
 export OMG_CONFIG_PATH="$HOME/.config/omg"
 

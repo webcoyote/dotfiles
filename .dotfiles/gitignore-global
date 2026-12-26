@@ -17,9 +17,6 @@ npm-debug.log
 *.code-workspace
 *.swo
 *.swp
-# Kept as-is; unclear origin: vim swap/backup files are *.swp/*.swo/*~, and
-# *.vi also matches LabVIEW sources.
-*.vi
 
 # Override bad GitHub for Mac default
 !Icon
