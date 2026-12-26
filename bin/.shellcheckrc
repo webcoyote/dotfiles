@@ -3,8 +3,8 @@
 # This repo is checked out as $HOME, so a .shellcheckrc at the repo root would
 # be ~/.shellcheckrc: ShellCheck's fallback for every project under $HOME that
 # has no rc of its own. Instead this file lives in bin/ (covering bin/install/
-# and bin/old/ too), .dotfiles/.shellcheckrc links here, and bin/lint-scripts
-# passes it with --rcfile for the startup files in the repo root.
+# too), .dotfiles/.shellcheckrc links here, and bin/lint-scripts passes it
+# with --rcfile for the startup files in the repo root.
 
 external-sources=true
 source-path=SCRIPTDIR

@@ -1,8 +1,0 @@
-#!/usr/bin/env bash
-set -Eeuo pipefail
-
-if [[ $(uname -r) =~ icrosoft ]]; then
-    cd "$@" && explorer.exe .
-elif [[ -x "/bin/start" ]]; then
-    "/bin/start" "$@"
-fi
