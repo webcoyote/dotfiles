@@ -1,6 +1,9 @@
 # ~/.profile: executed by the command interpreter for login shells.
 # This file is not read by bash(1), if ~/.bash_profile or ~/.bash_login
-# exists.
+# exists. zsh does not read it either; ~/.zprofile sources it so that zsh
+# login shells get the same environment. Keep login-environment settings
+# here (not in .bashrc/.zshrc/bash_aliases), and keep this file runnable
+# by zsh as well as bash.
 # see /usr/share/doc/bash/examples/startup-files for examples.
 # the files are located in the bash-doc package.
 
@@ -17,21 +20,32 @@ case "$OSTYPE" in
   ;;
 
   cygwin*)
-    # Remove git-bash utilities since we're running cygwin
-    export PATH=${PATH/":/cygdrive/c/Program Files (x86)/Git/bin"}
-    export PATH=${PATH/":/cygdrive/c/Program Files/Git/usr/bin"}
-    export PATH=${PATH/":/cygdrive/c/Program Files/Git/bin"}
+    # Remove git-bash utilities since we're running cygwin.
+    # (zsh ignores quoting of "/" in a ${PATH/pattern}, so pass the
+    # directory in a variable)
+    for _dir in \
+      "/cygdrive/c/Program Files (x86)/Git/bin" \
+      "/cygdrive/c/Program Files/Git/usr/bin" \
+      "/cygdrive/c/Program Files/Git/bin"
+    do
+      export PATH=${PATH/":$_dir"}
+    done
+    unset _dir
   ;;
 
   linux*)
-    # Remove git-bash utilities since we're running linux
-    export PATH=${PATH/":/mnt/c/Program Files/Git/cmd"}
-    export PATH=${PATH/":/mnt/c/Program Files/Git LFS"}
-    export PATH=${PATH/":/mnt/c/Program Files/Git/usr/bin"}
-    export PATH=${PATH/":/mnt/c/Program Files/Git/bin"}
-
-    # In WSL, remove "Gow" (Gnu-on-Windows) utilies as they conflict with Linux
-    export PATH=${PATH/":/mnt/c/Program Files (x86)/Gow/bin"}
+    # Remove git-bash utilities since we're running linux, and in WSL
+    # "Gow" (Gnu-on-Windows) utilities as they conflict with Linux
+    for _dir in \
+      "/mnt/c/Program Files/Git/cmd" \
+      "/mnt/c/Program Files/Git LFS" \
+      "/mnt/c/Program Files/Git/usr/bin" \
+      "/mnt/c/Program Files/Git/bin" \
+      "/mnt/c/Program Files (x86)/Gow/bin"
+    do
+      export PATH=${PATH/":$_dir"}
+    done
+    unset _dir
   ;;
 esac
 
@@ -53,8 +67,11 @@ fi
 #    fi
 #fi
 
-# Add my bin directories
-PATH="$HOME/bin:$PATH"
+# Add my bin directory (once: nested login shells source this again)
+case ":$PATH:" in
+  *":$HOME/bin:"*) ;;
+  *) [ -d "$HOME/bin" ] && export PATH="$HOME/bin:$PATH" ;;
+esac
 
 # Disable dotnet telemetry
 export DOTNET_CLI_TELEMETRY_OPTOUT=1

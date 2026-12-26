@@ -24,9 +24,8 @@ if [[ -z "${SV_HOST_USER:-}" ]]; then
     alias mv='mv -i'
 fi
 
-# user bin directories
+# user bin directories (~/bin is added by ~/.profile)
 path_prepend "$HOME/.local/bin"
-path_prepend "$HOME/bin"
 
 # Use GNU CLI binaries over outdated OSX CLI binaries
 if command -v brew &>/dev/null ; then
@@ -45,9 +44,6 @@ path_append "$HOME/flutter/bin"
 # The only reliably cross-platform editor
 export EDITOR=vi
 export GUI_EDITOR="Sublime Text.app"
-
-# No dotnet spying
-export DOTNET_CLI_TELEMETRY_OPTOUT=1
 
 # Shell history
 export HISTCONTROL=ignoredups:erasedups:ignorespace
