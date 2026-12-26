@@ -1,17 +1,27 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# If we're in a repository then use that as the session name, otherwise
-# use the name of the current directory
-SESSION_NAME="$(git rev-parse --show-toplevel 2>/dev/null || "$PWD")"
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # Name the session after the repository, otherwise the current directory
+    local dir name
+    dir="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
 
-# Special case the root directory
-if [[ "$SESSION_NAME" == "/" ]]; then
-    SESSION_NAME="rootdir"
-else
-    SESSION_NAME="$(basename "$SESSION_NAME")"
-fi
+    # Special case the root directory
+    if [[ "$dir" == "/" ]]; then
+        name="rootdir"
+    else
+        name="$(basename "$dir")"
+    fi
 
-# Create or attach to $SESSION_NAME
-exec tmux new -A -s "$SESSION_NAME"
+    # tmux reads '.' and ':' in a target as window/pane separators, so a
+    # session named "foo.bar" can be created but `new -A` can't find it again
+    name="${name//[.:]/_}"
+
+    # Create or attach to the session
+    exec tmux new -A -s "$name"
+}
+
+{ main "$@"; exit $?; }
