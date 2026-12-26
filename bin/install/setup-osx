@@ -400,26 +400,6 @@ main() {
     git_clone_repo "https://github.com/webcoyote/VimMode.spoon" "master" "$HOME/.hammerspoon/Spoons/VimMode.spoon"
 
     ##############
-    # Disk
-    # Avoid SSD wear by configuring noatime at startup
-    # https://dpron.com/os-x-noatime-multiple-ssds/
-    ##############
-    if ! mount | rg "/System/Volumes/VM" | rg noatime &>/dev/null ; then
-        if sudo --prompt "Enter password to configure 'noatime' for disk" true ; then
-            FILE="com.noatime.plist"
-            DSTFILE="/Library/LaunchDaemons/$FILE"
-            sudo cp -f "$SCRIPT_DIR/$FILE" "$DSTFILE"
-            sudo chown root:wheel "$DSTFILE"
-            sudo chmod 644 "$DSTFILE"
-            # Load it now (and at boot); bootout fails if it isn't loaded yet
-            sudo launchctl bootout system/com.noatime &>/dev/null || true
-            sudo launchctl bootstrap system "$DSTFILE"
-        else
-            echo "Skipping noatime configuration"
-        fi
-    fi
-
-    ##############
     # Limits: override maximum file/process limits
     # https://wilsonmar.github.io/maximum-limits/
     ##############
