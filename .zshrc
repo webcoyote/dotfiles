@@ -13,6 +13,8 @@ setopt share_history hist_ignore_all_dups hist_ignore_space hist_reduce_blanks e
 
 # General options
 setopt interactive_comments auto_cd no_beep
+# cd pushes onto the directory stack, silently and once per dir (`po` walks back)
+setopt auto_pushd pushd_silent pushd_ignore_dups
 
 # Completion: full (audited) init at most once a day, otherwise use cached dump
 autoload -Uz compinit

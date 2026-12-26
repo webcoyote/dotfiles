@@ -88,10 +88,27 @@ rcd() {
     rmdir "$dir"
 }
 
-# cd
+# cd: every directory change goes onto the directory stack, silently, so
+# `po` walks back. zsh does this with auto_pushd (see .zshrc). In bash, a
+# function lets the cd builtin handle bare `cd`, `cd -`, `cd -P` and errors,
+# then puts the old directory under the top of the stack.
 alias po=popd
 alias pu=pushd
-alias cd=pushd
+unalias cd 2>/dev/null || true  # old alias would break re-sourcing this file
+if [[ -z "${ZSH_VERSION:-}" ]]; then
+    cd() {
+        local old="$PWD" i
+        builtin cd "$@" || return
+        [[ "$PWD" != "$old" ]] || return 0
+        # Like zsh's pushd_ignore_dups: drop older copies of both dirs
+        for (( i = ${#DIRSTACK[@]} - 1; i > 0; i-- )); do
+            case "${DIRSTACK[i]/#\~/$HOME}" in
+                "$PWD"|"$old") builtin popd -n "+$i" >/dev/null ;;
+            esac
+        done
+        builtin pushd -n "$old" >/dev/null
+    }
+fi
 
 # vim
 if command -v nvim &>/dev/null; then
