@@ -1,6 +1,9 @@
-# Env
+# Env: ignore real settings files (.env, .env.local, ...) but not the
+# committed templates; my own projects use example.env, which doesn't match.
 .env*
 !.envrc
+!.env.example
+!.env.sample
 
 # Node
 node_modules/
@@ -14,6 +17,8 @@ npm-debug.log
 *.code-workspace
 *.swo
 *.swp
+# Kept as-is; unclear origin: vim swap/backup files are *.swp/*.swo/*~, and
+# *.vi also matches LabVIEW sources.
 *.vi
 
 # Override bad GitHub for Mac default
@@ -22,10 +27,13 @@ npm-debug.log
 # Always ignore
 .DS_Store
 Thumbs.db
+# Kept: build/run output (logs, a.out, test output) is never source; a repo
+# that commits such a file can still `git add -f` it.
 *.log
 *.out
 *.pid
 *~
+# Kept: a top-level logs/ dir is runtime output (anchored to the repo root)
 /logs/
 
 # Local files
@@ -36,5 +44,5 @@ Thumbs.db
 backlog
 .backlog
 
-# Temp directory
+# Temp directory (kept: scratch space at the repo root only)
 /tmp/
