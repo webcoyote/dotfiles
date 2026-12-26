@@ -104,14 +104,6 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1
 # Ruby 3.4 gem installs can hang on happy-eyeballs: https://github.com/ruby/rubygems/issues/8390
 export RUBY_TCP_NO_FAST_FALLBACK=1
 
-# One More Game
-export OMG_CONFIG_PATH="$HOME/.config/omg"
-
-if [ -f "$OMG_CONFIG_PATH/env" ]; then
-  # shellcheck source=/dev/null
-  . "$OMG_CONFIG_PATH/env"
-fi
-
 # if running bash, include .bashrc if it exists
 if [ -n "$BASH_VERSION" ]; then
   if [ -f "$HOME/.bashrc" ]; then
