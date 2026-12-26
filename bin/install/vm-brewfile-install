@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# On a macOS virtual machine, install the packages in ~/.dotfiles/VM-Brewfile.
+# Does nothing on other hosts, or when brew or the Brewfile is missing.
+# The Brewfile is a local file, not in this repo.
+set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+
+main() {
+    local brewfile="$HOME/.dotfiles/VM-Brewfile"
+    [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null || true)" == "1" ]] || exit 0
+    [[ -f "$brewfile" ]] || exit 0
+    command -v brew &>/dev/null || { echo >&2 "brew required"; exit 1; }
+    brew bundle check --no-upgrade --file="$brewfile" &>/dev/null && exit 0
+    HOMEBREW_NO_ASK=1 brew bundle install --no-upgrade --file="$brewfile"
+}
+
+{ main "$@"; exit $?; }

@@ -334,6 +334,9 @@ CaskApps+=(windows-app)         # remote desktop
 CaskApps+=(zoom)                # chat for work
 brew install --quiet --cask "${CaskApps[@]}"
 
+# Virtual machines: install packages from the local ~/.dotfiles/VM-Brewfile
+"$SCRIPT_DIR/vm-brewfile-install"
+
 # Turn off OneDrive updater
 launchctl remove com.microsoft.OneDriveStandaloneUpdater
 sudo launchctl remove com.microsoft.OneDriveStandaloneUpdaterDaemon
