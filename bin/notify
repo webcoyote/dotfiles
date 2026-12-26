@@ -1,40 +1,50 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    local os_type="$OSTYPE"
 
+    # Detect if running inside WSL1 ("Microsoft") or WSL2 ("microsoft")
+    if [[ "$(uname -r)" =~ icrosoft ]]; then
+        os_type=wsl
+    fi
 
-# Detect if running inside WSL1 ("Microsoft") or WSL2 ("microsoft")
-if [[ $(uname -r) =~ icrosoft ]]; then
-    MY_OSTYPE=wsl
-else
-    MY_OSTYPE="$OSTYPE"
-fi
+    case "$os_type" in
+        darwin*)
+            # Pass the message as an argument, never as part of the script
+            # source, so quotes in it can't break or inject AppleScript
+            osascript \
+                -e 'on run argv' \
+                -e 'display notification (item 1 of argv) with title "Bash"' \
+                -e 'end run' \
+                "$*"
 
-case "$MY_OSTYPE" in
-    darwin*)
-        osascript -e "display notification \"$*\" with title \"Bash\""
+            # Alternatives
+            # https://github.com/vjeantet/alerter
+            # https://github.com/julienXX/terminal-notifier
+        ;;
 
-        # Alternatives
-        # https://github.com/vjeantet/alerter
-        # https://github.com/julienXX/terminal-notifier
-    ;;
+        linux*)
+            /usr/bin/notify-send "$@"
+        ;;
 
-    linux*)
-        /usr/bin/notify-send "$@"
-    ;;
+#        msys*)
+#        ;;
 
-#    msys*)
-#    ;;
+#        cygwin*)
+#        ;;
 
-#    cygwin*)
-#    ;;
+#        wsl*)
+#        ;;
 
-#    wsl*)
-#    ;;
+        *)
+            echo >&2 "Not implemented for $os_type"
+            exit 1
+        ;;
+    esac
+}
 
-    *)
-        echo "Not implemented for $MY_OSTYPE"
-        exit 1
-    ;;
-esac
+{ main "$@"; exit $?; }
