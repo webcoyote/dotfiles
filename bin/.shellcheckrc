@@ -1,0 +1,25 @@
+# ShellCheck settings for this repo's scripts (based on sandvault's .shellcheckrc).
+#
+# This repo is checked out as $HOME, so a .shellcheckrc at the repo root would
+# be ~/.shellcheckrc: ShellCheck's fallback for every project under $HOME that
+# has no rc of its own. Instead this file lives in bin/ (covering bin/install/
+# and bin/old/ too), .dotfiles/.shellcheckrc links here, and bin/lint-scripts
+# passes it with --rcfile for the startup files in the repo root.
+
+external-sources=true
+source-path=SCRIPTDIR
+
+# Enable checks disabled by default
+
+#enable=require-variable-braces         # don't make scripts into perl
+#enable=check-extra-masked-returns      # unnecessary with "set -e"
+
+enable=add-default-case
+enable=avoid-negated-conditions
+enable=avoid-nullary-conditions
+enable=check-set-e-suppressed
+enable=check-unassigned-uppercase
+enable=deprecate-which
+enable=quote-safe-variables
+enable=require-double-brackets
+enable=useless-use-of-cat

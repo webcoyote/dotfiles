@@ -3,6 +3,10 @@
 set -Eeuo pipefail
 trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
 SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+# This repo is checked out as $HOME; its root has no .shellcheckrc (it would be
+# ~/.shellcheckrc for every project), so root files get bin/.shellcheckrc.
+DOTFILES="$(cd "$SCRIPT_DIR/.." && pwd -P)"
 
 YELLOW='\033[1;33m'
 GRAY='\033[90m'
@@ -30,9 +34,16 @@ fi
 # Function to find shell script files
 #   ^[^.]+$ - files with no dots (no extension)
 #   \.sh$   - files ending with .sh
+# plus this repo's startup files when searching its root
 find_shell_files() {
     local search_path="${1:-.}"
     fd --no-ignore --hidden -t f '(^[^.]+$|\.sh$)' --exclude '.git' -0 "$search_path"
+    if [[ "$(cd "$search_path" && pwd -P)" == "$DOTFILES" ]]; then
+        local name
+        for name in .bashrc .profile; do
+            [[ ! -f "$search_path/$name" ]] || printf '%s\0' "$search_path/$name"
+        done
+    fi
 }
 
 FILES=()
@@ -61,19 +72,29 @@ fi
 # Scan all the files
 EXITCODE=0
 for file in "${FILES[@]}"; do
-    # Skip binary files
-    if ! file --mime-encoding "$file" | grep -q 'us-ascii\|utf-8\|iso-8859'; then
-        trace "Skipping $file (binary file)"
-        continue
-    fi
-    # Ignore files that don't have shell-script shebang: "#!...sh"
-    if ! awk 'NR==1 && /^#!/ && /sh$/{exit 0} {exit 1}' "$file" ; then
-        trace "Skipping $file (not shell script)"
-        continue
-    fi
+    # Options for this repo's root and sourced startup files
+    OPTS=()
+    dir="$(cd "$(dirname "$file")" && pwd -P)"
+    [[ "$dir" != "$DOTFILES" ]] || OPTS+=(--rcfile "$SCRIPT_DIR/.shellcheckrc")
+    case "$dir/$(basename "$file")" in
+        "$DOTFILES/.profile") OPTS+=(-a -s sh) ;;
+        "$DOTFILES/.bashrc"|"$DOTFILES/.dotfiles/bash_aliases"|"$DOTFILES/.dotfiles/ssh-agent") OPTS+=(-a) ;;
+        *)
+            # Skip binary files
+            if ! grep -q 'us-ascii\|utf-8\|iso-8859' <<< "$(file --mime-encoding "$file")"; then
+                trace "Skipping $file (binary file)"
+                continue
+            fi
+            # Ignore files that don't have shell-script shebang: "#!...sh"
+            if ! awk 'NR==1 && /^#!/ && /sh$/{exit 0} {exit 1}' "$file" ; then
+                trace "Skipping $file (not shell script)"
+                continue
+            fi
+            ;;
+    esac
 
     debug "Checking $file"
-    shellcheck "$file" || EXITCODE=1
+    shellcheck ${OPTS[@]+"${OPTS[@]}"} "$file" || EXITCODE=1
 done
 
 exit "$EXITCODE"
