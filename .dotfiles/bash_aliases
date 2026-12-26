@@ -58,11 +58,6 @@ export HISTIGNORE="ls:ll:exit:gst:pu:po:pushd:popd"
 GPG_TTY=$(tty)
 export GPG_TTY
 
-# Make the backspace key work in ghostty
-#if [[ "$TERM_PROGRAM" == "ghostty" ]]; then
-#    export TERM=xterm-256color
-#fi
-
 # misc aliases
 alias c=claude
 alias d=docker
@@ -73,18 +68,21 @@ alias sc='sv2 claude'
 
 # Search history
 h () {
-    pattern="${1:-.}"
+    local pattern="${1:-.}"
     atuin history list | rg -i "$pattern"
 }
 
 mcd() {
-  mkdir -p "$1"
-  cd "$1" || true
+    mkdir -p -- "$1" && cd -- "$1"
 }
+# Leave and remove the current (empty) directory. Bypass the auto-push in cd
+# below (zsh: auto_pushd) so the deleted directory isn't left on the stack.
 rcd() {
     local dir="$PWD"
-    cd ..
-    rmdir "$dir"
+    if [[ -n "${ZSH_VERSION:-}" ]]; then
+        setopt local_options no_auto_pushd
+    fi
+    builtin cd .. && rmdir -- "$dir"
 }
 
 # cd: every directory change goes onto the directory stack, silently, so
@@ -239,7 +237,8 @@ fi
 ##############
 # SSH
 ##############
-# Avoid password prompt *every* *single* *time* for ssh
+# Avoid password prompt *every* *single* *time* for ssh. Off because macOS
+# (keychain) and desktop Linux run an agent already; enable on hosts without one.
 # [[ -f "$HOME/.dotfiles/ssh-agent" ]] && source "$HOME/.dotfiles/ssh-agent"
 
 

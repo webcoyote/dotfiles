@@ -75,16 +75,6 @@ if [ -e "$HOME/.nix-profile/etc/profile.d/nix.sh" ]; then
     . "$HOME/.nix-profile/etc/profile.d/nix.sh"
 fi
 
-# Start cron on WSL with the help of "/etc/sudoers.d/wsl-start-cron".
-# Cron is used to run apt-cron, which performs background OS updates.
-#if [[ $(uname -r) =~ icrosoft ]]; then
-#    if [[ -f /etc/sudoers.d/wsl-start-cron ]]; then
-#        sudo /etc/init.d/cron start &
-#    else
-#        echo >&2 "ERROR: run '$HOME/bin/install/setup-linux' to setup cron"
-#    fi
-#fi
-
 # Homebrew: set HOMEBREW_PREFIX (bash_aliases uses it). If brew is already on
 # PATH (macOS: /etc/paths.d), only export the prefix: no fork and no PATH
 # reordering. Otherwise (e.g. Linuxbrew) let `brew shellenv` add it to PATH.

@@ -1,12 +1,29 @@
 $include /etc/inputrc
-# These settings do not work in Git-Bash when included in .inputrc
-Tab: menu-complete                  # modern tab-completion
-set editing-mode vi                 # instead of emacs
+# Readline settings for bash and other readline programs (zsh uses .zshrc).
+# Git-Bash may skip this file, so .bashrc loads it explicitly there.
+# Comments must be on their own lines: readline reads a trailing comment as
+# part of the value.
+
+# vi instead of emacs; no bell
+set editing-mode vi
 set bell-style none
-set completion-ignore-case on       # case-insensitive tab completion
-set completion-map-case on          # treat - and _ as equivalent for tab completion
-set mark-directories on             # add slash after tab-completed directory
-set mark-symlinked-directories on   # add slash after tab-completed symlinked-directory
-set show-all-if-ambiguous on        # show matches on tab immediately
-set show-all-if-unmodified on       # show matches on tab immediately
-set match-hidden-files off          # do not match hidden files unless '.' prefixed
+
+# Tab completion: case-insensitive, treat - and _ as equal, add a slash after
+# (symlinked) directories, list matches at once, skip dotfiles unless '.' typed
+set completion-ignore-case on
+set completion-map-case on
+set mark-directories on
+set mark-symlinked-directories on
+set show-all-if-ambiguous on
+set show-all-if-unmodified on
+set match-hidden-files off
+
+# Key bindings apply to the keymap selected above them.
+# Tab cycles through completions; Space expands history (!!, !$) in bash.
+set keymap emacs
+Tab: menu-complete
+set keymap vi-insert
+Tab: menu-complete
+$if Bash
+Space: magic-space
+$endif
