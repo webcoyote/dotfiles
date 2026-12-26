@@ -9,9 +9,9 @@ curl -fsSL https://raw.githubusercontent.com/webcoyote/dotfiles/main/bin/install
 ```
 
 This will:
-- Clone the repository to a temporary directory
+- Clone the repository over https (no SSH key needed) to a temporary directory, naming the remote `upstream` (pushes go over SSH)
 - Move `.git` to your home directory
-- Non-destructively checkout dotfiles (preserves any local changes)
+- Check out dotfiles missing from $HOME; existing files that differ are kept and listed
 - Configure git to ignore untracked files in your home directory
 
 # Post-installation setup

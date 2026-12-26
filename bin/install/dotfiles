@@ -1,86 +1,65 @@
 #!/usr/bin/env bash
+# Install dotfiles into $HOME without overwriting files that already exist.
+# Usage: curl -fsSL https://raw.githubusercontent.com/webcoyote/dotfiles/main/bin/install/dotfiles | bash
+# DOTFILES_REPO overrides the clone URL (e.g. a local path for testing).
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# Colors for output
 RED='\033[0;31m'
 GREEN='\033[0;32m'
 YELLOW='\033[0;33m'
-CYAN='\033[0;36m'
 NC='\033[0m' # No Color
 
-error() {
-    echo -e "${RED}ERROR: $1${NC}" >&2
-    exit 1
-}
+# Clone over https so a new machine needs no SSH key; push over SSH
+REPO_URL="${DOTFILES_REPO:-https://github.com/webcoyote/dotfiles.git}"
+PUSH_URL="git@github.com:webcoyote/dotfiles.git"
 
-info() {
-    echo -e "${CYAN}$1${NC}"
-}
-
-success() {
-    echo -e "${GREEN}$1${NC}"
-}
-
-warning() {
-    echo -e "${YELLOW}$1${NC}"
-}
-
+# Work goes in main, called from the last line: bash reads a script as it runs
+# (incrementally from stdin with curl | bash), so main must be parsed whole first.
 main() {
-    # Check if dotfiles already installed
-    if [[ -d "$HOME/.git" ]]; then
-        error "Dotfiles repo already exists ('$HOME/.git')"
-    fi
+    [[ ! -e "$HOME/.git" ]] || { echo >&2 -e "${RED}Dotfiles repo already exists ('$HOME/.git')${NC}"; exit 1; }
 
-    info "Installing dotfiles..."
+    local tmpdir
+    tmpdir="$(mktemp -d)"
+    # shellcheck disable=SC2064 # expand now: tmpdir is local to main
+    trap "rm -rf '$tmpdir'" EXIT
 
-    # Clone repository into a temporary directory
-    MYTMPDIR="$(mktemp -d)"
-    trap 'rm -rf "$MYTMPDIR"' EXIT
-
-    info "Cloning repository..."
-    if ! git clone --no-checkout "git@github.com:webcoyote/dotfiles" "$MYTMPDIR"; then
-        error "Failed to clone repository. Make sure you have SSH access configured."
-    fi
-
-    # Configure the repository
-    info "Configuring repository..."
+    git clone --quiet --no-checkout "$REPO_URL" "$tmpdir/dotfiles" </dev/null
     (
-        cd "$MYTMPDIR" >/dev/null
-
-        # Rename "origin" to "upstream" so user can add their own fork as "origin"
+        cd "$tmpdir/dotfiles"
+        # Rename "origin" to "upstream" so the user can add their own fork as "origin"
         git remote rename origin upstream
-
+        git remote set-url --push upstream "$PUSH_URL"
         # Don't show untracked files (home directory has thousands of files)
         git config --local status.showUntrackedFiles no
-
         # Make it less annoying to add files when everything is gitignored
-        git config advice.addIgnoredFile false
+        git config --local advice.addIgnoredFile false
     )
 
-    # Move repository to home directory
-    info "Moving repository to home directory..."
-    mv "$MYTMPDIR/.git" "$HOME"
+    mv "$tmpdir/dotfiles/.git" "$HOME/.git"
+    cd "$HOME"
 
-    # Non-destructively update configuration files
-    info "Checking out dotfiles..."
-    (
-        cd "$HOME" >/dev/null
+    # A --no-checkout clone has an empty index; load it from HEAD
+    git reset --quiet </dev/null
 
-        # Reset and checkout deleted files (files that exist in repo but not in $HOME)
-        git ls-files -z -d | xargs -0 git reset -- >/dev/null 2>&1 || true
-        git ls-files -z -d | xargs -0 git checkout -- >/dev/null 2>&1 || true
+    # Check out tracked files missing from $HOME; leave existing files alone
+    local missing=() file
+    git ls-files -z --deleted > "$tmpdir/missing"
+    while IFS= read -r -d '' file; do
+        missing+=("$file")
+    done < "$tmpdir/missing"
+    if [[ ${#missing[@]} -gt 0 ]]; then
+        git checkout -- "${missing[@]}" </dev/null
+    fi
 
-        success "SUCCESS! Your dotfiles have been installed"
+    echo -e "${GREEN}Dotfiles installed in $HOME${NC}"
 
-        if ! git diff --quiet 2>/dev/null; then
-            warning "Some files were NOT overwritten because they contain local changes:"
-            git status -sb
-            echo ""
-            warning "To accept all dotfile changes, run:"
-            echo "  cd $HOME && git reset . && git checkout ."
-        fi
-    )
+    if ! git diff --quiet; then
+        echo -e "${YELLOW}These files were NOT overwritten because they differ from the dotfiles:${NC}"
+        git diff --name-only | sed 's/^/  /'
+        echo -e "${YELLOW}To accept all dotfile changes, run:${NC}"
+        echo "  cd \"$HOME\" && git reset . && git checkout ."
+    fi
 }
 
-main
+{ main "$@"; exit $?; }
