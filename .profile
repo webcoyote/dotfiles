@@ -102,11 +102,6 @@ if [ -f "$OMG_CONFIG_PATH/env" ]; then
   . "$OMG_CONFIG_PATH/env"
 fi
 
-if [ -f "$OMG_CONFIG_PATH/secrets" ]; then
-  # shellcheck source=/dev/null
-  . "$OMG_CONFIG_PATH/secrets"
-fi
-
 # if running bash, include .bashrc if it exists
 if [ -n "$BASH_VERSION" ]; then
   if [ -f "$HOME/.bashrc" ]; then
