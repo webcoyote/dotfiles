@@ -15,7 +15,7 @@ Triage decides what the work is; it does not do the work. Do not edit, add, or b
 
 Once per conversation, in the repository root (where `.backlog` is):
 
-- Run `backlog config get checkActiveBranches`. If it is `true`, run `backlog config set checkActiveBranches false` and tell the user you did. When it is on, Backlog also reads records from other branches and linked worktrees. Then promoting drafts, splitting drafts, or creating decisions while `/backlog-work` or another agent is busy can produce duplicate IDs.
+- Run `backlog config get checkActiveBranches`. If it is `true`, run `backlog config set checkActiveBranches false` and tell the user you did. When it is on, Backlog also reads records from other branches and linked worktrees. Then promoting drafts, splitting drafts, or creating decisions while `/bw` or another agent is busy can produce duplicate IDs.
 - Run `backlog doctor` (read-only). If it reports duplicate IDs, show the user and stop. Never run `backlog doctor --fix` without their approval.
 
 Run every `backlog` command in the repository root, never inside a worktree under `.git/trees_/`.

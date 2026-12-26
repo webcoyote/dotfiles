@@ -16,6 +16,12 @@ setopt interactive_comments auto_cd no_beep
 # cd pushes onto the directory stack, silently and once per dir (`po` walks back)
 setopt auto_pushd pushd_silent pushd_ignore_dups
 
+# Homebrew completions. `brew shellenv` would add this dir, but ~/.profile
+# skips shellenv when brew is already on PATH, and its sh output omits fpath.
+if [[ -n "${HOMEBREW_PREFIX:-}" && -d "$HOMEBREW_PREFIX/share/zsh/site-functions" ]]; then
+    fpath=("$HOMEBREW_PREFIX/share/zsh/site-functions" $fpath)
+fi
+
 # Completion: full (audited) init at most once a day, otherwise use cached dump
 autoload -Uz compinit
 () {

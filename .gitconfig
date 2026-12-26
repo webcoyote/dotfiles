@@ -3,8 +3,8 @@
    email = pat@codeofhonor.com
 
 # Platform settings (~/.dotfiles/gitconfig-<os>) are included from ~/.gitconfig.local,
-# written by bin/install/setup-<os>, so they apply in every repo and outside repos.
-# Git has no OS condition for includeIf; see README "Per-machine settings".
+# written by bin/install/setup-gitconfig-local (run from .dotfiles/bash_aliases), so
+# they apply in every repo and outside repos. Git has no OS condition for includeIf.
 
 # Override settings for work
 [includeIf "gitdir:~/work/"]
@@ -93,7 +93,7 @@
 [delta]
    light = false    # true if you're in a terminal with a light background color
    navigate = true   # use n and N to move between diff sections
-# Hooks from the git-multi-hook repo, cloned separately to ~/git-multi-hook.
+# Hooks from the git-multi-hook repo (~/git-multi-hook).
 # Optional: each hook is skipped when the clone is missing. Git appends the hook's
 # arguments to the command, so they reach the hook as "$@" after the "-" ($0).
 [hook "multi-pre-commit"]

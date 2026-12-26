@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #set -Eeuo pipefail
 
-# Make sure this file is executable: chmod +x ~/.claude/statusline-command.sh
+# Make sure this file is executable: chmod +x ~/.claude/statusline.sh
 
 # Claude Code statusline script - optimized with colors and emojis
 # Reads JSON input from stdin and outputs a formatted status line to stdout
@@ -9,7 +9,7 @@
 #
 # "statusLine": {
 #   "type": "command",
-#   "command": "bash ~/.claude/statusline-command.sh"
+#   "command": "bash ~/.claude/statusline.sh"
 # }
 #
 # SYMBOL LEGEND:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # On a macOS virtual machine, install the packages in ~/.dotfiles/VM-Brewfile.
 # Does nothing on other hosts, or when brew or the Brewfile is missing.
-# The Brewfile is a local file, not in this repo.
+# The Brewfile is tracked in this repo at .dotfiles/VM-Brewfile.
 set -Eeuo pipefail
 trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 

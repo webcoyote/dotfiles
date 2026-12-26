@@ -139,6 +139,13 @@ elif [[ -f "$HOME/.dotfiles/completions/git" ]]; then
     source "$HOME/.dotfiles/completions/git"
 fi
 
+# Platform git settings: make ~/.gitconfig.local include ~/.dotfiles/gitconfig-<os>.
+# Checked in the shell so the script only runs when the include is missing.
+if [[ ! -f "$HOME/.gitconfig.local" || "$(<"$HOME/.gitconfig.local")" != *".dotfiles/gitconfig-"* ]] \
+    && [[ -f "$HOME/bin/install/setup-gitconfig-local" ]]; then
+    bash "$HOME/bin/install/setup-gitconfig-local"
+fi
+
 # Git aliases
 # ggc/gcmu commit unsigned even where a repo's config or ~/.gitconfig.local turns
 # commit.gpgsign on (.gitconfig leaves it off)
