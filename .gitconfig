@@ -29,7 +29,8 @@
    mergeoptions = --no-ff --no-commit
    trustctime = false
    filemode = false
-   pager = delta
+   # Uses delta when installed, otherwise less (bin/git-pager)
+   pager = ~/bin/git-pager
    excludesfile = ~/.dotfiles/gitignore-global
 [init]
    defaultBranch = main
@@ -90,16 +91,20 @@
 [mergetool "vscode"]
    cmd = code --reuse-window --wait --merge $REMOTE $LOCAL $BASE $MERGED
 [interactive]
-   diffFilter = delta --color-only
+   # Uses delta when installed, otherwise passes the diff through unchanged
+   diffFilter = ~/bin/git-pager --color-only
 [delta]
    light = false    # true if you're in a terminal with a light background color
    navigate = true   # use n and N to move between diff sections
+# Hooks from the git-multi-hook repo, cloned separately to ~/git-multi-hook.
+# Optional: each hook is skipped when the clone is missing. Git appends the hook's
+# arguments to the command, so they reach the hook as "$@" after the "-" ($0).
 [hook "multi-pre-commit"]
     event = pre-commit
-    command = ~/git-multi-hook/hooks/pre-commit
+    command = "sh -c '[ -e ~/git-multi-hook/hooks/pre-commit ] || exit 0; exec ~/git-multi-hook/hooks/pre-commit \"$@\"' -"
 [hook "multi-post-merge"]
     event = post-merge
-    command = ~/git-multi-hook/hooks/post-merge
+    command = "sh -c '[ -e ~/git-multi-hook/hooks/post-merge ] || exit 0; exec ~/git-multi-hook/hooks/post-merge \"$@\"' -"
 
 # Allow machine-specific configuration to override these settings (not commited to git)
 

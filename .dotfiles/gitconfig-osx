@@ -11,10 +11,11 @@
 [mergetool "araxis"]
     path = "/Applications/Araxis Merge.app/Contents/Utilities/compare"
 
+# Found on PATH (Homebrew: /opt/homebrew/bin on Apple silicon, /usr/local/bin on Intel)
 [difftool "bc"]
-    path = "/opt/homebrew/bin/bcomp"
+    path = bcomp
 [mergetool "bc"]
-    path = "/opt/homebrew/bin/bcomp"
+    path = bcomp
 
 [gpg]
-    program = /opt/homebrew/bin/gpg
+    program = gpg

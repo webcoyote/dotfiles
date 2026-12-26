@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+
+# Git pager that uses delta when installed and falls back when it is not, so
+# git diff/log/add -p keep working on machines without delta.
+#   core.pager           = ~/bin/git-pager               (delta, else less)
+#   interactive.diffFilter = ~/bin/git-pager --color-only (delta, else cat)
+main() {
+    if command -v delta &>/dev/null; then
+        exec delta "$@"
+    fi
+    # interactive.diffFilter must emit one output line per input line: pass through
+    if [[ " $* " == *" --color-only "* ]]; then
+        exec cat
+    fi
+    if command -v less &>/dev/null; then
+        exec less -FRX
+    fi
+    exec cat
+}
+
+{ main "$@"; exit $?; }
