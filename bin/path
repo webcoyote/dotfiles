@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# for path in "$(echo $PATH | tr : \\n)" ; do
-export IFS=":"
-for path in $PATH; do
-  if [[ -d "$path" ]]; then
-    EXISTS=1
-  else
-    EXISTS=0
-  fi
-  echo "$EXISTS: $path"
-done
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # List each PATH entry, prefixed with 1 if the directory exists, else 0
+    local IFS=":" path
+    for path in $PATH; do
+        if [[ -d "$path" ]]; then
+            echo "1: $path"
+        else
+            echo "0: $path"
+        fi
+    done
+}
+
+{ main "$@"; exit $?; }

@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-curl -s http://whatismyip.akamai.com
-echo
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    curl -s https://whatismyip.akamai.com
+    echo
+}
+
+{ main "$@"; exit $?; }

@@ -1,33 +1,60 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 warn () {
   echo >&2 -e "\033[33m$*\033[0m"
 }
 
-# When running inside cmux shell, use the cmux version of claude,
-# which provides additional notifications. It will call back into
-# this script, so avoid recursive calls back to it.
-if [[ "${CMUX_SHELL_INTEGRATION:-0}" == "1"
-   && "${PATW_CLAUDE_ENTERED:-0}" == "0"
-   && -x "/Applications/cmux.app/Contents/Resources/bin/claude"
-]]; then
-    echo >&2 "CMUX claude"
-    export PATW_CLAUDE_ENTERED=1
-    exec "/Applications/cmux.app/Contents/Resources/bin/claude" "$@"
-fi
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # When running inside cmux shell, use the cmux version of claude,
+    # which provides additional notifications. It will call back into
+    # this script, so avoid recursive calls back to it.
+    if [[ "${CMUX_SHELL_INTEGRATION:-0}" == "1"
+       && "${PATW_CLAUDE_ENTERED:-0}" == "0"
+       && -x "/Applications/cmux.app/Contents/Resources/bin/claude"
+    ]]; then
+        echo >&2 "CMUX claude"
+        export PATW_CLAUDE_ENTERED=1
+        exec "/Applications/cmux.app/Contents/Resources/bin/claude" "$@"
+    fi
 
-DEFAULT_PROMPT='Never use pleasantries or congratulatory language'
+    local default_prompt='Never use pleasantries or congratulatory language'
 
-DIR="${DIR:-$(git rev-parse --show-toplevel 2>/dev/null)}" || DIR="$HOME"
-cd "$DIR"
-warn "Running claude in ${DIR/#$HOME/\~} with --dangerously-skip-permissions"
+    # Directory to run in: $CLAUDE_DIR, else the repository root, else $HOME
+    local dir
+    dir="${CLAUDE_DIR:-$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)}" || dir="$HOME"
+    cd "$dir"
+    # (not ${dir/#$HOME/~}: bash 3.2 prints the backslash of \~)
+    local shown="$dir"
+    [[ "$dir" != "$HOME"* ]] || shown="~${dir#"$HOME"}"
+    warn "Running claude in $shown with --dangerously-skip-permissions"
 
-HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-"$(brew --prefix)"}"
-CLAUDE="$HOMEBREW_PREFIX/bin/claude"
+    # The real claude: Homebrew's, else the first one on PATH that isn't this script
+    local claude="" prefix="${HOMEBREW_PREFIX:-}" p dirs=()
+    if [[ -z "$prefix" ]] && command -v brew &>/dev/null; then
+        prefix="$(brew --prefix)"
+    fi
+    if [[ -n "$prefix" && -x "$prefix/bin/claude" ]]; then
+        claude="$prefix/bin/claude"
+    else
+        IFS=: read -ra dirs <<< "$PATH"
+        for p in ${dirs[@]+"${dirs[@]}"}; do
+            [[ -n "$p" && -f "$p/claude" && -x "$p/claude" ]] || continue
+            [[ "$(cd "$p" && pwd)" != "$SCRIPT_DIR" ]] || continue
+            claude="$p/claude"
+            break
+        done
+    fi
+    [[ -n "$claude" ]] || { echo >&2 "claude not installed"; exit 1; }
 
-exec "$CLAUDE" \
-  --dangerously-skip-permissions \
-  --append-system-prompt "${PROMPT:-$DEFAULT_PROMPT}" \
-  "$@"
+    exec "$claude" \
+      --dangerously-skip-permissions \
+      --append-system-prompt "${PROMPT:-$default_prompt}" \
+      "$@"
+}
+
+{ main "$@"; exit $?; }
