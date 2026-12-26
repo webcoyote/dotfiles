@@ -85,6 +85,21 @@ fi
 #    fi
 #fi
 
+# Homebrew: set HOMEBREW_PREFIX (bash_aliases uses it). If brew is already on
+# PATH (macOS: /etc/paths.d), only export the prefix: no fork and no PATH
+# reordering. Otherwise (e.g. Linuxbrew) let `brew shellenv` add it to PATH.
+if [ -z "${HOMEBREW_PREFIX:-}" ]; then
+  for _brew_prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew "$HOME/.linuxbrew"; do
+    [ -x "$_brew_prefix/bin/brew" ] || continue
+    case ":$PATH:" in
+      *":$_brew_prefix/bin:"*) export HOMEBREW_PREFIX="$_brew_prefix" ;;
+      *) eval "$("$_brew_prefix/bin/brew" shellenv sh)" ;;
+    esac
+    break
+  done
+  unset _brew_prefix
+fi
+
 # Add my bin directory (once: nested login shells source this again)
 case ":$PATH:" in
   *":$HOME/bin:"*) ;;

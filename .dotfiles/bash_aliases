@@ -28,8 +28,13 @@ fi
 path_prepend "$HOME/.local/bin"
 
 # Use GNU CLI binaries over outdated OSX CLI binaries
-if command -v brew &>/dev/null ; then
-    BREW_PREFIX="$(brew --prefix)"
+# ($HOMEBREW_PREFIX comes from ~/.profile; without it, derive the prefix from
+# brew's path instead of forking the slow `brew --prefix`)
+BREW_PREFIX="${HOMEBREW_PREFIX:-}"
+if [[ -z "$BREW_PREFIX" ]] && BREW_PREFIX="$(command -v brew)"; then
+    BREW_PREFIX="${BREW_PREFIX%/bin/brew}"
+fi
+if [[ -n "$BREW_PREFIX" ]]; then
     path_prepend "$BREW_PREFIX/opt/coreutils/libexec/gnubin"
     path_prepend "$BREW_PREFIX/opt/findutils/libexec/gnubin"
     path_prepend "$BREW_PREFIX/opt/gnu-getopt/bin"

@@ -29,6 +29,9 @@ autoload -Uz compinit
     setopt local_options extended_glob
     if [[ -n ~/.zcompdump(#qN.mh+24) ]]; then
         compinit $opt_i
+        # compinit only rewrites the dump when completions changed, so its
+        # mtime would stay old and every later shell would run the full check
+        touch ~/.zcompdump
     else
         compinit $opt_i -C
     fi
@@ -51,9 +54,13 @@ bindkey '^E' end-of-line
 bindkey '^W' backward-kill-word
 bindkey '^?' backward-delete-char   # backspace past where insert mode started
 
-# Not a virtual machine: auto rename cmux workspaces
-# (VM packages are installed by bin/install/vm-brewfile-install, not here)
-if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" != "1" && -z "${SV_SESSION_ID:-}" ]]; then
+# Not a virtual machine: auto rename cmux workspaces / Rex windows
+# (VM packages are installed by bin/install/vm-brewfile-install, not here).
+# rename-workspace.zsh only acts in those two terminals, so check for them
+# first and fork sysctl only there.
+if [[ -z "${SV_SESSION_ID:-}" ]] \
+    && [[ "${TERM_PROGRAM:-}" == "rex" || "${CMUX_SHELL_INTEGRATION:-0}" == "1" ]] \
+    && [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" != "1" ]]; then
     [[ -f "$HOME/.dotfiles/rename-workspace.zsh" ]] && source "$HOME/.dotfiles/rename-workspace.zsh"
 fi
 
