@@ -29,6 +29,24 @@ After installing dotfiles, run the platform-specific setup script:
 ./bin/install/setup-windows.bat
 ```
 
+# Platform git settings
+
+Diff/merge tools and `gpg.program` live in `.dotfiles/gitconfig-osx`,
+`gitconfig-linux` and `gitconfig-windows`. Git cannot pick a file by OS, so the
+setup script adds an include for its platform to the untracked
+`~/.gitconfig.local` (included at the end of `.gitconfig`). The settings then
+apply in every repository and outside any repository. On a machine set up
+before this change, run once (replace `osx` with `linux` or `windows`):
+
+```bash
+git config --file ~/.gitconfig.local --replace-all include.path '~/.dotfiles/gitconfig-osx' '^~/\.dotfiles/gitconfig-'
+```
+
+Running it again, or with another OS name, replaces the existing platform
+include rather than adding a second one. Because the include is added to the
+end of `~/.gitconfig.local`, platform settings override earlier settings in that
+file; put local overrides below it.
+
 # Per-machine settings
 
 Settings that only make sense on one machine (absolute paths, per-project

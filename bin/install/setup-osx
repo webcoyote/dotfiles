@@ -364,6 +364,11 @@ fi
 ##############
 # Git repos
 ##############
+# Include the platform git settings from ~/.gitconfig.local so they apply everywhere
+# (git has no OS condition for includeIf). Replaces any earlier gitconfig-<os> include.
+# shellcheck disable=SC2088 # git expands ~ in include.path, not the shell
+git config --file "$HOME/.gitconfig.local" --replace-all include.path '~/.dotfiles/gitconfig-osx' '^~/\.dotfiles/gitconfig-'
+
 function git_clone_repo() {
     REPO="$1"
     BRANCH="$2"

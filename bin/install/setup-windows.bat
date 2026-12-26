@@ -32,5 +32,9 @@ choco.exe install -y ^
     wiztree ^
 #
 
+:: Include the platform git settings from ~/.gitconfig.local so they apply everywhere
+:: (git has no OS condition for includeIf). Git was just installed, so call it by path.
+"%ProgramFiles%\Git\cmd\git.exe" config --file "%USERPROFILE%\.gitconfig.local" --replace-all include.path "~/.dotfiles/gitconfig-windows" "^~/\.dotfiles/gitconfig-"
+
 # Atuin
 bash <(curl --proto '=https' --tlsv1.2 -sSf https://setup.atuin.sh)

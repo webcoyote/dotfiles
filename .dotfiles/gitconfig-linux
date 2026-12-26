@@ -1,4 +1,4 @@
 [diff]
-    tool = /usr/bin/meld
+    tool = meld
 [merge]
-    tool = /usr/bin/meld
+    tool = meld

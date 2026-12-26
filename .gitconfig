@@ -2,14 +2,9 @@
    name = Patrick Wyatt
    email = pat@codeofhonor.com
 
-# Platform-specific include files
-# https://medium.com/doing-things-right/platform-specific-gitconfigs-and-the-wonderful-includeif-7376cd44994d
-[includeIf "gitdir:/Users/"]
-   path = ~/.dotfiles/gitconfig-osx
-[includeIf "gitdir/i:C:/Users/"]
-   path = ~/.dotfiles/gitconfig-windows
-[includeIf "gitdir:/home/"]
-   path = ~/.dotfiles/gitconfig-linux
+# Platform settings (~/.dotfiles/gitconfig-<os>) are included from ~/.gitconfig.local,
+# written by bin/install/setup-<os>, so they apply in every repo and outside repos.
+# Git has no OS condition for includeIf; see README "Per-machine settings".
 
 # Override settings for work
 [includeIf "gitdir:~/work/"]
@@ -79,6 +74,7 @@
    pushf = push --force-with-lease
 [diff]
    colorMoved = default
+   algorithm = histogram
 [merge]
    conflictstyle = diff3
 [difftool]

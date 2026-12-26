@@ -94,6 +94,11 @@ if command -v apt &>/dev/null ; then
     fi
 fi
 
+# Include the platform git settings from ~/.gitconfig.local so they apply everywhere
+# (git has no OS condition for includeIf). Replaces any earlier gitconfig-<os> include.
+# shellcheck disable=SC2088 # git expands ~ in include.path, not the shell
+git config --file "$HOME/.gitconfig.local" --replace-all include.path '~/.dotfiles/gitconfig-linux' '^~/\.dotfiles/gitconfig-'
+
 # Set the node package manager directory to be in a location that
 # does not require administrative permissions for package install
 if command -v npm &>/dev/null ; then
