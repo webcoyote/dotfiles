@@ -62,9 +62,12 @@
    branch = auto
 [alias]
    alias = ! git config --get-regexp ^alias\\. | sed -e s/^alias\\.// -e s/\\ /\\ =\\ /
-   branches = "!f() {git for-each-ref --format=' %(authorname) %09 %(refname)' --sort=authorname | grep -v 'refs/tags/' ; }; f"
-   # https://stackoverflow.com/a/61315413
-   gone = "!f() { git for-each-ref --format='%(if:equals=[gone])%(upstream:track)%(then)%(refname:short)%(end)' refs/heads | xargs git branch -D; }; f"
+   branches = "!f() { git for-each-ref --format=' %(authorname) %09 %(refname)' --sort=authorname refs/heads refs/remotes; }; f"
+   # Delete local branches whose upstream is gone (https://stackoverflow.com/a/61315413).
+   # Uses `git branch -d`, so branches with unmerged work are kept and reported;
+   # `git gone -f` force-deletes them with -D. No xargs: GNU xargs runs the command
+   # even with no input, BSD xargs does not.
+   gone = "!f() { case \"${1-}\" in -f) d=-D ;; '') d=-d ;; *) echo >&2 'usage: git gone [-f]'; return 2 ;; esac; rc=0; for b in $(git for-each-ref --format='%(if:equals=[gone])%(upstream:track)%(then)%(refname:short)%(end)' refs/heads); do git branch \"$d\" \"$b\" || rc=1; done; [ $rc -eq 0 ] || echo >&2 'git gone: kept branches with unmerged work; run git gone -f to delete them'; return $rc; }; f"
    last = log -1 --stat
    lo = log --pretty=oneline
    lol = log --graph --decorate --oneline
