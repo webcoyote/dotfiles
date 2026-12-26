@@ -139,6 +139,8 @@ elif [[ -f "$HOME/.dotfiles/completions/git" ]]; then
 fi
 
 # Git aliases
+# ggc/gcmu commit unsigned even where a repo's config or ~/.gitconfig.local turns
+# commit.gpgsign on (.gitconfig leaves it off)
 alias ga='git add'
 alias gb='git branch'
 alias ggc='git -c commit.gpgsign=false commit -v'

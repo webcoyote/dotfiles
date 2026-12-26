@@ -18,12 +18,13 @@
 
 [core]
    editor = vi
-   eol = lf
+   # Convert CRLF to LF on commit, never on checkout. (core.eol is ignored while
+   # autocrlf is set, so it is not set here.)
    autocrlf = input
    safecrlf = warn
-   mergeoptions = --no-ff --no-commit
    trustctime = false
-   filemode = false
+   # core.filemode is not set: git init/clone probe the filesystem and write it
+   # into each repo's own config, so a global value only hid chmod +x changes.
    # Uses delta when installed, otherwise less (bin/git-pager)
    pager = ~/bin/git-pager
    excludesfile = ~/.dotfiles/gitignore-global
@@ -34,19 +35,17 @@
 [push]
    default = current
 [commit]
+   # Git's default, kept explicit. A repo's config or ~/.gitconfig.local can turn
+   # signing on; the ggc/gcmu aliases (bash_aliases) still commit unsigned there.
    gpgsign = false
 [submodule]
    recurse = true
 [rebase]
    updateRefs = true
-[branch]
-   autosetuprebase = always
 [rerere]
    enabled = true
 [lfs]
    concurrenttransfers = 100
-[https]
-   postBuffer = 1048576000
 [filter "lfs"]
    clean = git-lfs clean -- %f
    smudge = git-lfs smudge -- %f
@@ -75,16 +74,19 @@
    colorMoved = default
    algorithm = histogram
 [merge]
-   conflictstyle = diff3
+   # Like diff3 (shows the base text), but trims lines both sides share
+   conflictstyle = zdiff3
 [difftool]
    prompt = false
 [mergetool]
    keepBackup = false
    prompt = false
 [difftool "vscode"]
-   cmd = code --reuse-window --wait --diff $LOCAL $REMOTE
+   # Paths quoted for the shell so glob characters (and newlines) in file names
+   # stay one argument; in git config, \" is a literal quote inside "..."
+   cmd = "code --reuse-window --wait --diff \"$LOCAL\" \"$REMOTE\""
 [mergetool "vscode"]
-   cmd = code --reuse-window --wait --merge $REMOTE $LOCAL $BASE $MERGED
+   cmd = "code --reuse-window --wait --merge \"$REMOTE\" \"$LOCAL\" \"$BASE\" \"$MERGED\""
 [interactive]
    # Uses delta when installed, otherwise passes the diff through unchanged
    diffFilter = ~/bin/git-pager --color-only
