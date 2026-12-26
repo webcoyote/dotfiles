@@ -43,7 +43,7 @@ esac
 # Create the .Xauthority file with a random key
 rm "$HOME/.Xauthority"
 touch "$HOME/.Xauthority"
-xauth add "$(cat /etc/resolv.conf | grep nameserver | awk '{print $2}'):0" . "$(xxd -l 16 -p /dev/urandom)"
+xauth add "$(grep nameserver /etc/resolv.conf | awk '{print $2}'):0" . "$(xxd -l 16 -p /dev/urandom)"
 
 
 # Copy from WSL to Windows
@@ -51,5 +51,6 @@ case "$MY_OSTYPE" in
     wsl*)
         cp "$HOME/.Xauthority" "/mnt/c/Users/$USER/"
     ;;
+    *) ;;
 esac
 

@@ -55,7 +55,7 @@ main() {
     sudo launchctl load /System/Library/LaunchDaemons/com.apple.alf.agent.plist &>/dev/null || true
 
     # Configure login screen for "found this computer?"
-    LOGIN_TEXT=$(escape "Found this computer? Please contact webcoyote@gmail.com")
+    LOGIN_TEXT=$(set -e; escape "Found this computer? Please contact webcoyote@gmail.com")
     # defaults can't parse an unquoted string containing parentheses
     if grep -q '[()]' <<< "$LOGIN_TEXT"; then
         LOGIN_TEXT="'$LOGIN_TEXT'"

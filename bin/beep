@@ -31,8 +31,8 @@ generate_completion_message() {
     local project branch branch_text
 
     # Get project and branch information
-    project=$(get_git_repo)
-    branch=$(get_git_branch)
+    project=$(set -e; get_git_repo)
+    branch=$(set -e; get_git_branch)
 
     # Add branch text if not on main
     if [[ -n "$branch" && "$branch" != "main" ]]; then
@@ -86,7 +86,7 @@ display_notification() {
 main() {
     local message
     if [[ -z "${1:-}" ]]; then
-        message=$(generate_completion_message)
+        message=$(set -e; generate_completion_message)
     else
         message="$1"
     fi

@@ -101,6 +101,7 @@ if [[ -z "${ZSH_VERSION:-}" ]]; then
         for (( i = ${#DIRSTACK[@]} - 1; i > 0; i-- )); do
             case "${DIRSTACK[i]/#\~/$HOME}" in
                 "$PWD"|"$old") builtin popd -n "+$i" >/dev/null ;;
+                *) ;;
             esac
         done
         builtin pushd -n "$old" >/dev/null
@@ -232,6 +233,7 @@ if command -v direnv &>/dev/null ; then
                 fi
             fi
         ;;
+        *) ;;
     esac
 fi
 

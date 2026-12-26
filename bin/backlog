@@ -48,7 +48,7 @@ canonical() {
 # Ensure worktree $TOP has a symlink to $STORE, moving an existing
 # backlog directory into $STORE if $STORE doesn't exist yet.
 ensure_backlog_link() {
-    local name path found="" link_target
+    local name path found="" link_target real
 
     for name in backlog .backlog; do
         path="$TOP/$name"
@@ -60,8 +60,13 @@ ensure_backlog_link() {
                     "$STORE" | "${STORE#"$TOP/"}") ;;
                     *) abort "$path links to missing '$(readlink "$path")'; expected '$STORE'" ;;
                 esac
-            elif [[ "$(canonical "$path")" != "$STORE" ]]; then
-                abort "$path links to '$(readlink "$path")'; expected '$STORE'"
+            else
+                # Empty when the target isn't a directory: abort below.
+                # canonical is one && chain, so set -e being off is harmless.
+                # shellcheck disable=SC2310
+                real="$(set -e; trap - ERR; canonical "$path")" || true
+                [[ "$real" == "$STORE" ]] \
+                    || abort "$path links to '$(readlink "$path")'; expected '$STORE'"
             fi
             found="$path"
         elif [[ -d "$path" ]]; then
@@ -122,7 +127,7 @@ backup_backlog() {
     fi
 
     mkdir -p "$dest"
-    fp="$(fingerprint)"
+    fp="$(set -e; fingerprint)"
     [[ -f "$dest/last.sha256" ]] && last_fp="$(<"$dest/last.sha256")"
     if [[ "$fp" == "$last_fp" ]]; then
         return 0
@@ -177,8 +182,8 @@ STORE_NAME="backlog_"
 COMMON=""
 TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || true
 if [[ -n "$TOP" ]]; then
-    TOP="$(canonical "$TOP")"
-    COMMON="$(canonical "$(git rev-parse --path-format=absolute --git-common-dir)")"
+    TOP="$(set -e; canonical "$TOP")"
+    COMMON="$(set -e; canonical "$(git rev-parse --path-format=absolute --git-common-dir)")"
     STORE="$COMMON/$STORE_NAME"
     ensure_backlog_link
 fi

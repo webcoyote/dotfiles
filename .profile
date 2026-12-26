@@ -63,6 +63,8 @@ case "$(uname -s 2>/dev/null)" in
       "/mnt/c/Program Files/Git/bin" \
       "/mnt/c/Program Files (x86)/Gow/bin"
   ;;
+
+  *) ;;
 esac
 unset -f _profile_path_remove
 

@@ -15,14 +15,14 @@ env=~/.ssh/agent.env
 #       (for example, when using agent-forwarding over SSH).
 
 agent_is_running() {
-    if [ "$SSH_AUTH_SOCK" ]; then
+    if [[ -n "${SSH_AUTH_SOCK:-}" ]]; then
         # ssh-add returns:
         #   0 = agent running, has keys
         #   1 = agent running, no keys
         #   2 = agent not running
         # if your keys are not stored in ~/.ssh/id_rsa.pub or ~/.ssh/id_dsa.pub, you'll need
         # to paste the proper path after ssh-add
-        ssh-add -l >/dev/null 2>&1 || [ $? -eq 1 ]
+        ssh-add -l >/dev/null 2>&1 || [[ $? -eq 1 ]]
     else
         false
     fi
@@ -36,12 +36,14 @@ agent_has_keys() {
 
 agent_load_env() {
     if [[ -f "$env" ]]; then
+        # shellcheck source=/dev/null
         . "$env" >/dev/null
     fi
 }
 
 agent_start() {
     (umask 077; ssh-agent >"$env")
+    # shellcheck source=/dev/null
     . "$env" >/dev/null
 }
 

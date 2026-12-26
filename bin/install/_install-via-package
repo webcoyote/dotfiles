@@ -42,7 +42,7 @@ if ! command -v apt &> /dev/null ; then
 fi
 
 # Require sudo
-if [ "$(id -u)" -ne 0 ]; then
+if [[ "$(id -u)" -ne 0 ]]; then
   sudo -p "sudo required; enter password: " true
 fi
 

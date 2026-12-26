@@ -40,6 +40,7 @@ fi
 # it at startup, so load it explicitly there (re-reading it is harmless).
 case "$OSTYPE" in
   msys*|cygwin*) bind -f "${INPUTRC:-$HOME/.inputrc}" ;;
+  *) ;;
 esac
 
 # Even without accessibility enabled many Gnome components try to connect to the AT-SPI bus and display:
@@ -80,6 +81,8 @@ case "$OSTYPE" in
     export DIFFTOOL="meld"
     export MERGETOOL="meld"
   ;;
+
+  *) ;;
 esac
 
 # WSL terminals can start in a Windows directory (C:\Windows\System32 or the
@@ -89,6 +92,7 @@ if [[ -n "${WSL_DISTRO_NAME:-}${WSL_INTEROP:-}" ]]; then
         /mnt/[a-z]|/mnt/[a-z]/|/mnt/[a-z]/[Ww]indows/[Ss]ystem32|/mnt/[a-z]/[Uu]sers/*)
             [[ "$PWD" == /mnt/[a-z]/[Uu]sers/*/* ]] || \cd "$HOME" || true
         ;;
+        *) ;;
     esac
 fi
 

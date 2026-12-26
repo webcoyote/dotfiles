@@ -20,7 +20,7 @@ echo "✅ Build completed in $ELAPSED_TIME seconds!"
 
 # Print with colors
 log () {
-  [[ ${VERBOSE:0} -lt 1 ]] || echo >&2 "$@"
+  [[ ${VERBOSE:-0} -lt 1 ]] || echo >&2 "$@"
 }
 info () {
   echo >&2 -e "\033[36m$*\033[0m"
@@ -49,7 +49,7 @@ heredoc(){ IFS=$'\n' read -r -d '' "${1}" || true; }
 
 run_quietly () {
   # Show command if verbose
-  [[ ${VERBOSE:0} -lt 1 ]] || echo >&2 "+ " "$@"
+  [[ ${VERBOSE:-0} -lt 1 ]] || echo >&2 "+ " "$@"
 
   # Run command and show output if it fails
   OUTPUT=$("$@") || (
@@ -60,7 +60,7 @@ run_quietly () {
   )
 
   # Show output of command if very verbose
-  [[ ${VERBOSE:0} -lt 3 ]] || echo >&2 "$OUTPUT"
+  [[ ${VERBOSE:-0} -lt 3 ]] || echo >&2 "$OUTPUT"
 }
 
 
@@ -74,7 +74,7 @@ exists() {
 }
 
 require_root () {
-  if [ "$(id -u)" -ne 0 ]; then
+  if [[ "$(id -u)" -ne 0 ]]; then
     abort 'ERROR: You need to run this script with sudo or as root.'
   fi
 }
