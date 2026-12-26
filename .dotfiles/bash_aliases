@@ -64,7 +64,6 @@ export GPG_TTY
 #fi
 
 # misc aliases
-alias clod="/Users/sandvault/pat/default/code/sandbox/clodpod/clod --no-graphics"
 alias c=claude
 alias d=docker
 alias p=podman
@@ -247,9 +246,19 @@ fi
 ##############
 # My stuff
 ##############
-# For my iOS app build scripts
-export DEVICE_NAME=P13
-
-# Keep backlog-md databases in a separate folder and symlink
+# bin/backlog snapshots backlog-md databases to $BACKLOGS_DIR/backlogs/<repo>
 # to avoid nasty surprises when using git clean :(
-export BACKLOGS_DIR="/Users/sandvault/$USER/default/backlogs"
+# Inside a sandvault sandbox, use the profile's shared workspace
+# ($USER there is the sandbox user, not the host user); on the host,
+# set BACKLOGS_DIR in the local file below.
+if [[ -z "${BACKLOGS_DIR:-}" && -n "${SV_WORKSPACE:-}" ]]; then
+    export BACKLOGS_DIR="$SV_WORKSPACE/backlogs"
+fi
+
+# Per-machine settings (paths, aliases, build settings) that don't belong in
+# the repo live in an untracked file, sourced if present. See README.md for
+# an example.
+if [[ -f "$HOME/.config/shell/local.sh" ]]; then
+    # shellcheck source=/dev/null
+    source "$HOME/.config/shell/local.sh"
+fi
