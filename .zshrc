@@ -62,6 +62,25 @@ bindkey '^E' end-of-line
 bindkey '^W' backward-kill-word
 bindkey '^?' backward-delete-char   # backspace past where insert mode started
 
+# emit OSC 7 directory updates so rex can discover PWD
+__rex_osc7() {
+  emulate -L zsh
+  local LC_ALL=C url= ch hex i
+  for (( i = 1; i <= ${#PWD}; i++ )); do
+    ch=${PWD[i]}
+    if [[ $ch == [A-Za-z0-9/._~-] ]]; then
+      url+=$ch
+    else
+      printf -v hex '%%%02X' "'$ch"
+      url+=$hex
+    fi
+  done
+  printf '\e]7;file://%s%s\a' "${HOST:-$(hostname)}" "$url"
+}
+autoload -Uz add-zsh-hook
+add-zsh-hook chpwd __rex_osc7
+__rex_osc7
+
 # Not a virtual machine: auto rename cmux workspaces / Rex windows
 # (VM packages are installed by bin/install/vm-brewfile-install, not here).
 # rename-workspace.zsh only acts in those two terminals, so check for them
