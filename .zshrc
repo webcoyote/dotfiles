@@ -64,13 +64,14 @@ if [[ "$(sysctl -n kern.hv_vmm_present 2>/dev/null)" == "1" ]]; then
     unset vm_brewfile
 elif [[ -z "${SV_SESSION_ID:-}" ]]; then
     # Not a virtual machine: auto rename cmux workspaces
-    source "$HOME/.dotfiles/rename-workspace.zsh"
+    [[ -f "$HOME/.dotfiles/rename-workspace.zsh" ]] && source "$HOME/.dotfiles/rename-workspace.zsh"
 fi
 
 # aliases for bash/zsh
 [[ -f "$HOME/.dotfiles/bash_aliases" ]] && source "$HOME/.dotfiles/bash_aliases"
 
-# NPM completions
+# NPM completions: a local file, not in the repo; create it with
+#   npm completion > ~/.dotfiles/npm_completions
 [[ -f "$HOME/.dotfiles/npm_completions" ]] && source "$HOME/.dotfiles/npm_completions"
 
 # Worktrunk completions

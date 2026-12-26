@@ -162,9 +162,6 @@ fi
 # cd command should only tab-complete directories
 complete -d cd
 
-# enable bash command-hooks
-[[ -f "$HOME/bin/bash-preexec.sh" ]] && source "$HOME/bin/bash-preexec.sh"
-
 # aliases for bash/zsh
 [[ -f "$HOME/.dotfiles/bash_aliases" ]] && source "$HOME/.dotfiles/bash_aliases"
 

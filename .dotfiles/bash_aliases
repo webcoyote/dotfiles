@@ -111,16 +111,16 @@ else
     alias ll='ls -al'
 fi
 
-# git
-if [[ "$OSTYPE" == "darwin"* ]]; then
+# git completion (bash only; zsh has its own)
+if [[ -n "${ZSH_VERSION:-}" || "$OSTYPE" == "darwin"* ]]; then
     : # do nothing; the files below don't work
 elif [[ -f "/usr/share/bash-completion/completions/git" ]]; then
     # shellcheck source=/dev/null
     source "/usr/share/bash-completion/completions/git"
-elif [[ -f "$HOME/completions/git" ]]; then
+elif [[ -f "$HOME/.dotfiles/completions/git" ]]; then
     # git-bash doesn't have the above git completions file so I copied it from Linux
     # shellcheck source=/dev/null
-    source "$HOME/completions/git"
+    source "$HOME/.dotfiles/completions/git"
 fi
 
 # Git aliases
@@ -149,9 +149,7 @@ alias gds='git diff --staged'
 
 # Git completion for aliases
 if type -t __git_complete >&/dev/null ; then
-    __git_complete g __git_main
     __git_complete gb _git_branch
-    __git_complete gco _git_checkout
     __git_complete gt _git_difftool
     __git_complete gts _git_difftool
     __git_complete gd _git_diff
@@ -159,9 +157,37 @@ if type -t __git_complete >&/dev/null ; then
     __git_complete tig _git_branch
 fi
 
-# Configure shell history, shell jumping, shell prompt for the shell that is
-# running this file ($SHELL is the login shell, so it is wrong in a nested shell)
+# Tools below are set up for the shell that is running this file
+# ($SHELL is the login shell, so it is wrong in a nested shell)
 if [[ -n "${ZSH_VERSION:-}" ]]; then SHELLNAME=zsh; else SHELLNAME=bash; fi
+
+# fzf key bindings: https://github.com/junegunn/fzf
+# Ctrl-T: search files
+# Alt-C:  change directory
+# Ctrl-R: search history (atuin, set up below, takes it over when installed)
+if command -v fzf &>/dev/null ; then
+    export FZF_DEFAULT_OPTS='--height 80% --layout=reverse --border'
+    # fzf 0.48+ prints its key bindings and completion; older installs
+    # write them to ~/.fzf.bash / ~/.fzf.zsh. zsh without a terminal
+    # (zsh -i -c ... < /dev/null) can't load the key bindings, so skip them.
+    if [[ "$SHELLNAME" == zsh && ! -t 0 ]]; then
+        :
+    elif fzf_init="$(fzf --"$SHELLNAME" 2>/dev/null)" ; then
+        eval "$fzf_init"
+    elif [[ -f "$HOME/.fzf.$SHELLNAME" ]]; then
+        # shellcheck source=/dev/null
+        source "$HOME/.fzf.$SHELLNAME"
+    fi
+    unset fzf_init
+fi
+
+# If `fd` is installed then replace Ctrl-T; this is much faster
+if command -v fd &>/dev/null ; then
+  export FZF_DEFAULT_COMMAND='fd --type file'
+  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+fi
+
+# Shell history, shell jumping, shell prompt
 command -v atuin    &>/dev/null && eval "$(atuin    init "$SHELLNAME")"
 command -v zoxide   &>/dev/null && eval "$(zoxide   init "$SHELLNAME")"
 command -v starship &>/dev/null && eval "$(starship init "$SHELLNAME")"
@@ -190,23 +216,6 @@ if command -v direnv &>/dev/null ; then
             fi
         ;;
     esac
-fi
-
-# fzf: Ctrl-R replacement for Bash
-# https://github.com/junegunn/
-# Ctrl-R: search histroy
-# Ctrl-T: search files
-# Alt-C:  change directory
-if command -v fzf &>/dev/null ; then
-    export FZF_DEFAULT_OPTS='--height 80% --layout=reverse --border'
-    # shellcheck source=/dev/null
-    [[ -f "$HOME/.fzf.sh" ]] && source "$HOME/.fzf.zsh"
-fi
-
-# If `fd` is installed then replace Ctrl-T; this is much faster
-if command -v fd &>/dev/null ; then
-  export FZF_DEFAULT_COMMAND='fd --type file'
-  export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
 fi
 
 
