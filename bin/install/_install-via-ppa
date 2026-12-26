@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# Parse options
-eval set -- "$(getopt -o p:h --long package-name:,help -n "${BASH_SOURCE[0]}" -- "$@")"
 usage () {
     echo "Usage:   ${BASH_SOURCE[0]} APP-NAME PPA-ADDRESS"
     echo "Example: ${BASH_SOURCE[0]} krita ppa:kritalime/ppa"
@@ -12,42 +11,51 @@ usage () {
     echo "  -p | --package-name     set package name (default => APP-NAME)"
     echo "  -h | --help             show this help message"
 }
-PACKAGE_NAME=""
-while true ; do
-    case "$1" in
-        -p|--package-name) PACKAGE_NAME="$2" ; shift 2 ;;
-        -h|--help) usage ; exit 0 ;;
-        --) shift ; break ;;
-        *) echo >&2 "ERROR: Invalid option" ; exit 1 ;;
-    esac
-done
 
-# Get required arguments
-if [[ "$#" -ne 2 ]]; then
-    usage 1>&2
-    exit 1
-fi
-APP="$1"
-PPA="$2"
-PACKAGE_NAME="${PACKAGE_NAME:-$APP}"
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # Parse options
+    eval set -- "$(getopt -o p:h --long package-name:,help -n "${BASH_SOURCE[0]}" -- "$@")"
+    PACKAGE_NAME=""
+    while true ; do
+        case "$1" in
+            -p|--package-name) PACKAGE_NAME="$2" ; shift 2 ;;
+            -h|--help) usage ; exit 0 ;;
+            --) shift ; break ;;
+            *) echo >&2 "ERROR: Invalid option" ; exit 1 ;;
+        esac
+    done
 
-# Check installed
-if [[ -z "${FORCE:-}" ]]; then
-    if command -v "$APP" &> /dev/null ; then
-        echo "$APP already installed"
-        exit 0
+    # Get required arguments
+    if [[ "$#" -ne 2 ]]; then
+        usage 1>&2
+        exit 1
     fi
-fi
+    APP="$1"
+    PPA="$2"
+    PACKAGE_NAME="${PACKAGE_NAME:-$APP}"
 
-# Require sudo
-if [[ "$(id -u)" -ne 0 ]]; then
-  sudo -p "sudo required; enter password: " true
-fi
+    # Check installed
+    if [[ -z "${FORCE:-}" ]]; then
+        if command -v "$APP" &> /dev/null ; then
+            echo "$APP already installed"
+            exit 0
+        fi
+    fi
 
-# Install application
-sudo add-apt-repository -y "$PPA"
-sudo apt-get update
-sudo apt-get install -y "$PACKAGE_NAME"
+    # Require sudo
+    if [[ "$(id -u)" -ne 0 ]]; then
+      sudo -p "sudo required; enter password: " true
+    fi
 
-# Done
-echo "$APP installed successfully"
+    # Install application
+    sudo add-apt-repository -y "$PPA"
+    sudo apt-get update
+    sudo apt-get install -y "$PACKAGE_NAME"
+
+    # Done
+    echo "$APP installed successfully"
+}
+
+{ main "$@"; exit $?; }

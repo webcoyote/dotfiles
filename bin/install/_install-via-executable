@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# Parse options
-eval set -- "$(getopt -o h --long help -n "${BASH_SOURCE[0]}" -- "$@")"
 usage () {
     echo "Usage:   ${BASH_SOURCE[0]} APP-NAME URL"
     echo "Example: ${BASH_SOURCE[0]} foo https://foo.com/files/foo.exe"
@@ -11,39 +10,48 @@ usage () {
     echo "Options:"
     echo "  -h | --help             show this help message"
 }
-while true ; do
-    case "$1" in
-        -h|--help) usage ; exit 0 ;;
-        --) shift ; break ;;
-        *) echo >&2 "ERROR: Invalid option" ; exit 1 ;;
-    esac
-done
 
-# Get required arguments
-if [[ "$#" -ne 2 ]]; then
-    usage 1>&2
-    exit 1
-fi
-APP="$1"
-URL="$2"
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # Parse options
+    eval set -- "$(getopt -o h --long help -n "${BASH_SOURCE[0]}" -- "$@")"
+    while true ; do
+        case "$1" in
+            -h|--help) usage ; exit 0 ;;
+            --) shift ; break ;;
+            *) echo >&2 "ERROR: Invalid option" ; exit 1 ;;
+        esac
+    done
 
-# Check installed
-if [[ -z "${FORCE:-}" ]]; then
-    if command -v "$APP" &> /dev/null ; then
-        echo "$APP already installed"
-        exit 0
+    # Get required arguments
+    if [[ "$#" -ne 2 ]]; then
+        usage 1>&2
+        exit 1
     fi
-fi
+    APP="$1"
+    URL="$2"
 
-# Install application
-MYTMPDIR="$(mktemp -d)" ; trap 'rm -rf "$MYTMPDIR"' EXIT
-# MYTMPDIR="/tmp/debug-install" ; mkdir -p "$MYTMPDIR"
-(
-    cd "$MYTMPDIR"
-    EXE="$(basename "$URL")"
-    [[ -f "$EXE" ]] || wget "$URL"
-    start "./$EXE" -quiet
-)
+    # Check installed
+    if [[ -z "${FORCE:-}" ]]; then
+        if command -v "$APP" &> /dev/null ; then
+            echo "$APP already installed"
+            exit 0
+        fi
+    fi
 
-# Done
-echo "$APP installed successfully"
+    # Install application
+    MYTMPDIR="$(mktemp -d)" ; trap 'rm -rf "$MYTMPDIR"' EXIT
+    # MYTMPDIR="/tmp/debug-install" ; mkdir -p "$MYTMPDIR"
+    (
+        cd "$MYTMPDIR"
+        EXE="$(basename "$URL")"
+        [[ -f "$EXE" ]] || wget "$URL"
+        start "./$EXE" -quiet
+    )
+
+    # Done
+    echo "$APP installed successfully"
+}
+
+{ main "$@"; exit $?; }

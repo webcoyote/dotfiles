@@ -1,23 +1,30 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-case "$OSTYPE" in
-    linux*)
-        OPEN=xdg-open
-    ;;
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    case "$OSTYPE" in
+        linux*)
+            OPEN=xdg-open
+        ;;
 
-    darwin*)
-        OPEN=/usr/bin/open
-    ;;
+        darwin*)
+            OPEN=/usr/bin/open
+        ;;
 
-    msys*|cygwin*)
-        OPEN=start
-    ;;
+        msys*|cygwin*)
+            OPEN=start
+        ;;
 
-    *)
-        echo >&2 "ERROR: unknown OS"
-        exit 1
-    ;;
-esac
+        *)
+            echo >&2 "ERROR: unknown OS"
+            exit 1
+        ;;
+    esac
 
-"$OPEN" "$@"
+    "$OPEN" "$@"
+}
+
+{ main "$@"; exit $?; }

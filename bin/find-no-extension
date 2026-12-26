@@ -1,8 +1,15 @@
 #!/usr/bin/env bash
-# Find files with no extension
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-DIRECTORY="${1:-.}"
-shift || true
-find "$DIRECTORY" -not \( -type d -name ".git" -prune \) -type f ! -name "*.*" "$@"
+# Find files with no extension
 
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    DIRECTORY="${1:-.}"
+    shift || true
+    find "$DIRECTORY" -not \( -type d -name ".git" -prune \) -type f ! -name "*.*" "$@"
+}
+
+{ main "$@"; exit $?; }

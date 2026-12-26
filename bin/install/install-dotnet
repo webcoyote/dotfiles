@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-INSTALL_SCRIPT=$(mktemp --quiet --tmpdir XXX-dotnet-install.sh)
-curl -sSL https://dot.net/v1/dotnet-install.sh -o "$INSTALL_SCRIPT"
-chmod +x "$INSTALL_SCRIPT"
-"$INSTALL_SCRIPT" --channel 7.0
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    INSTALL_SCRIPT=$(mktemp --quiet --tmpdir XXX-dotnet-install.sh)
+    curl -sSL https://dot.net/v1/dotnet-install.sh -o "$INSTALL_SCRIPT"
+    chmod +x "$INSTALL_SCRIPT"
+    "$INSTALL_SCRIPT" --channel 7.0
 
-echo -e "\n\nRemember to add '~/.dotnet' to PATH"
+    echo -e "\n\nRemember to add '~/.dotnet' to PATH"
+}
+
+{ main "$@"; exit $?; }

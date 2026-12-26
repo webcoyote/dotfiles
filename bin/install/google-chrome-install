@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-APP="google-chrome"
-URL="https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
-exec "$SCRIPT_DIR/_install-via-package" "$APP" "$URL"
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    APP="google-chrome"
+    URL="https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb"
+    exec "$SCRIPT_DIR/_install-via-package" "$APP" "$URL"
+}
+
+{ main "$@"; exit $?; }

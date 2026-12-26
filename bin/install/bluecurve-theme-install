@@ -1,35 +1,42 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-NAME="Bluecurve Revival XFCE orange"
-URL="https://dl.opendesktop.org/api/files/download/id/1542613902/s/87812b2ae84125c473896dc2d7bc16038b12ad9bab7e35990d15e4cdd76e63b8200bd436b1a9eccb79f0217d6ecd7e3bbe98464916e0d417506b2cca80bfeb0c/t/1552202118/u//Bluecurve_Revival_XFCE_orange.tar.gz"
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    NAME="Bluecurve Revival XFCE orange"
+    URL="https://dl.opendesktop.org/api/files/download/id/1542613902/s/87812b2ae84125c473896dc2d7bc16038b12ad9bab7e35990d15e4cdd76e63b8200bd436b1a9eccb79f0217d6ecd7e3bbe98464916e0d417506b2cca80bfeb0c/t/1552202118/u//Bluecurve_Revival_XFCE_orange.tar.gz"
 
-# Check installed
-if [[ -d "$HOME/.themes/$NAME" ]] ; then
-    echo "$NAME already installed"
-    exit 0
-fi
-
-# Make destination directory
-DESTINATION="$HOME/.themes"
-mkdir -p "$DESTINATION"
-
-# Install theme
-MYTMPDIR="$(mktemp -d)"
-trap 'rm -rf "$MYTMPDIR"' EXIT
-(
-    ARCHIVE=$(basename "$URL")
-    cd "$MYTMPDIR"
-    wget "$URL" -O "$ARCHIVE"
-    tar -xzf "$ARCHIVE"
-    rm "$ARCHIVE"
-
-    if [[ -d "$NAME" ]]; then
-        mv "$NAME" "$DESTINATION"
-    else
-        echo >&2 "ERROR: archive does not contain folder '$NAME'"
+    # Check installed
+    if [[ -d "$HOME/.themes/$NAME" ]] ; then
+        echo "$NAME already installed"
+        exit 0
     fi
-)
 
-# Done
-echo "$NAME installed successfully"
+    # Make destination directory
+    DESTINATION="$HOME/.themes"
+    mkdir -p "$DESTINATION"
+
+    # Install theme
+    MYTMPDIR="$(mktemp -d)"
+    trap 'rm -rf "$MYTMPDIR"' EXIT
+    (
+        ARCHIVE=$(basename "$URL")
+        cd "$MYTMPDIR"
+        wget "$URL" -O "$ARCHIVE"
+        tar -xzf "$ARCHIVE"
+        rm "$ARCHIVE"
+
+        if [[ -d "$NAME" ]]; then
+            mv "$NAME" "$DESTINATION"
+        else
+            echo >&2 "ERROR: archive does not contain folder '$NAME'"
+        fi
+    )
+
+    # Done
+    echo "$NAME installed successfully"
+}
+
+{ main "$@"; exit $?; }

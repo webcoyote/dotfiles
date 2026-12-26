@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-if [[ $(gpg-login --status || true) != "true" ]]; then
-    echo >&2 "ERROR: user needs to run gpg-login interactively to enter password. Do not run from Claude Code."
-    exit 1
-fi
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    if [[ $(gpg-login --status || true) != "true" ]]; then
+        echo >&2 "ERROR: user needs to run gpg-login interactively to enter password. Do not run from Claude Code."
+        exit 1
+    fi
 
-exec /opt/homebrew/bin/git commit "$@"
+    exec /opt/homebrew/bin/git commit "$@"
+}
+
+{ main "$@"; exit $?; }

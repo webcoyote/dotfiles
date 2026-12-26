@@ -1,56 +1,61 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# Detect if running inside WSL1 ("Microsoft") or WSL2 ("microsoft")
-if [[ $(uname -r) =~ icrosoft ]]; then
-    MY_OSTYPE="wsl"
-else
-    MY_OSTYPE="$OSTYPE"
-fi
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # Detect if running inside WSL1 ("Microsoft") or WSL2 ("microsoft")
+    if [[ $(uname -r) =~ icrosoft ]]; then
+        MY_OSTYPE="wsl"
+    else
+        MY_OSTYPE="$OSTYPE"
+    fi
 
-case "$MY_OSTYPE" in
-    darwin*)
-        if ! command -v xauth &>/dev/null ; then
-            echo >&2 "ERROR: xauth not installed"
+    case "$MY_OSTYPE" in
+        darwin*)
+            if ! command -v xauth &>/dev/null ; then
+                echo >&2 "ERROR: xauth not installed"
+                exit 1
+            fi
+        ;;
+
+        wsl*|linux*)
+            if ! command -v xauth &>/dev/null ; then
+                sudo apt install -y xserver-xorg
+            fi
+        ;;
+
+        msys*|cygwin*)
+            # xauth on Windows generates errors related to display name
+            echo >&2 "ERROR: Run this script in WSL to create the .Xauthority file in Windows and WSL"
             exit 1
-        fi
-    ;;
 
-    wsl*|linux*)
-        if ! command -v xauth &>/dev/null ; then
-            sudo apt install -y xserver-xorg
-        fi
-    ;;
+            #XAUTH="/c/Program Files/VcXsrv/xauth.exe"
+            #if ! command -v "$XAUTH" &>/dev/null; then
+            #    echo >&2 "ERROR: VcXsrv not installed"
+            #    exit 1
+            #fi
+        ;;
 
-    msys*|cygwin*)
-        # xauth on Windows generates errors related to display name
-        echo >&2 "ERROR: Run this script in WSL to create the .Xauthority file in Windows and WSL"
-        exit 1
+        *)
+            echo "Unknown OS: $OSTYPE"
+            exit 1
+        ;;
+    esac
 
-        #XAUTH="/c/Program Files/VcXsrv/xauth.exe"
-        #if ! command -v "$XAUTH" &>/dev/null; then
-        #    echo >&2 "ERROR: VcXsrv not installed"
-        #    exit 1
-        #fi
-    ;;
+    # Create the .Xauthority file with a random key
+    rm "$HOME/.Xauthority"
+    touch "$HOME/.Xauthority"
+    xauth add "$(grep nameserver /etc/resolv.conf | awk '{print $2}'):0" . "$(xxd -l 16 -p /dev/urandom)"
 
-    *)
-        echo "Unknown OS: $OSTYPE"
-        exit 1
-    ;;
-esac
+    # Copy from WSL to Windows
+    case "$MY_OSTYPE" in
+        wsl*)
+            cp "$HOME/.Xauthority" "/mnt/c/Users/$USER/"
+        ;;
+        *) ;;
+    esac
+}
 
-# Create the .Xauthority file with a random key
-rm "$HOME/.Xauthority"
-touch "$HOME/.Xauthority"
-xauth add "$(grep nameserver /etc/resolv.conf | awk '{print $2}'):0" . "$(xxd -l 16 -p /dev/urandom)"
-
-
-# Copy from WSL to Windows
-case "$MY_OSTYPE" in
-    wsl*)
-        cp "$HOME/.Xauthority" "/mnt/c/Users/$USER/"
-    ;;
-    *) ;;
-esac
-
+{ main "$@"; exit $?; }

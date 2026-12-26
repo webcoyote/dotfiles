@@ -1,11 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# My shokz
-DEVICE="${DEVICE:-"a8-f5-e1-90-09-d3"}"
-
-# Parse options
-eval set -- "$(getopt -o d:h --long device:,help -n "${BASH_SOURCE[0]}" -- "$@")"
 usage () {
     echo "Usage:   ${BASH_SOURCE[0]} [OPTIONS] [on|off]"
     echo "Enable/disable bluetooth device"
@@ -14,32 +10,6 @@ usage () {
     echo "  -h | --help                 show this help message"
     echo "  -d | --device=MAC-ADDRESS   set device id (default=$DEVICE)"
 }
-while true ; do
-    case "$1" in
-        -h|--help) usage ; exit 0 ;;
-        -d|--device) DEVICE="$2" ; shift 2 ;;
-        --) shift ; break ;;
-        *) echo >&2 "ERROR: Invalid option" ; exit 1 ;;
-    esac
-done
-
-# Check options arguments
-if [[ "$#" -gt 2 ]]; then
-    usage 1>&2
-    exit 1
-fi
-
-IFS=$'\n' read -r -d '' LINUX_DISABLE <<EOF || true
-    disconnect "$DEVICE"
-    quit
-EOF
-IFS=$'\n' read -r -d '' LINUX_ENABLE <<EOF || true
-    power on
-    pair "$DEVICE"
-    trust "$DEVICE"
-    connect "$DEVICE"
-    quit
-EOF
 
 handle_linux () {
     # Check installed
@@ -74,29 +44,67 @@ handle_osx () {
     fi
 }
 
-case "$OSTYPE" in
-    darwin*)
-        handle_osx "$@"
-    ;;
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # My shokz
+    DEVICE="${DEVICE:-"a8-f5-e1-90-09-d3"}"
 
-    linux*)
-        if [[ $(uname -r) =~ icrosoft ]]; then
-            handle_windows "$@"
-        else
-            handle_linux "$@"
-        fi
-    ;;
+    # Parse options
+    eval set -- "$(getopt -o d:h --long device:,help -n "${BASH_SOURCE[0]}" -- "$@")"
+    while true ; do
+        case "$1" in
+            -h|--help) usage ; exit 0 ;;
+            -d|--device) DEVICE="$2" ; shift 2 ;;
+            --) shift ; break ;;
+            *) echo >&2 "ERROR: Invalid option" ; exit 1 ;;
+        esac
+    done
 
-    msys*)
-        handle_windows "$@"
-    ;;
-
-    cygwin*)
-        handle_windows "$@"
-    ;;
-
-    *)
-        echo >&2 "ERROR: unknown OS $OSTYPE"
+    # Check options arguments
+    if [[ "$#" -gt 2 ]]; then
+        usage 1>&2
         exit 1
-    ;;
-esac
+    fi
+
+    IFS=$'\n' read -r -d '' LINUX_DISABLE <<EOF || true
+    disconnect "$DEVICE"
+    quit
+EOF
+    IFS=$'\n' read -r -d '' LINUX_ENABLE <<EOF || true
+    power on
+    pair "$DEVICE"
+    trust "$DEVICE"
+    connect "$DEVICE"
+    quit
+EOF
+
+    case "$OSTYPE" in
+        darwin*)
+            handle_osx "$@"
+        ;;
+
+        linux*)
+            if [[ $(uname -r) =~ icrosoft ]]; then
+                handle_windows "$@"
+            else
+                handle_linux "$@"
+            fi
+        ;;
+
+        msys*)
+            handle_windows "$@"
+        ;;
+
+        cygwin*)
+            handle_windows "$@"
+        ;;
+
+        *)
+            echo >&2 "ERROR: unknown OS $OSTYPE"
+            exit 1
+        ;;
+    esac
+}
+
+{ main "$@"; exit $?; }

@@ -1,65 +1,71 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-ARGS=()
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    ARGS=()
 
-PROJECT="$PWD/$(basename "$PWD").sublime-project"
-if [[ -f "$PROJECT" ]]; then
-    # If there is a project open the project
-    ARGS+=("--project" "$PROJECT")
-elif GIT_ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" ; then
-    # If we're in a repository that isn't the home directory then open the directory.
-    # Opening $HOME causes sublime to show a popup dialog.
-    if [[ "$GIT_ROOT" != "$HOME" ]]; then
-        ARGS+=("$GIT_ROOT")
+    PROJECT="$PWD/$(basename "$PWD").sublime-project"
+    if [[ -f "$PROJECT" ]]; then
+        # If there is a project open the project
+        ARGS+=("--project" "$PROJECT")
+    elif GIT_ROOT="$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)" ; then
+        # If we're in a repository that isn't the home directory then open the directory.
+        # Opening $HOME causes sublime to show a popup dialog.
+        if [[ "$GIT_ROOT" != "$HOME" ]]; then
+            ARGS+=("$GIT_ROOT")
+        fi
     fi
-fi
 
-# Detect if running inside WSL1 ("Microsoft") or WSL2 ("microsoft")
-if [[ $(uname -r) =~ icrosoft ]]; then
-    MY_OSTYPE=wsl
-else
-    MY_OSTYPE="$OSTYPE"
-fi
+    # Detect if running inside WSL1 ("Microsoft") or WSL2 ("microsoft")
+    if [[ $(uname -r) =~ icrosoft ]]; then
+        MY_OSTYPE=wsl
+    else
+        MY_OSTYPE="$OSTYPE"
+    fi
 
-case "$MY_OSTYPE" in
-    darwin*|linux*)
-        exec subl "${ARGS[@]}" "$@"
-    ;;
+    case "$MY_OSTYPE" in
+        darwin*|linux*)
+            exec subl ${ARGS[@]+"${ARGS[@]}"} "$@"
+        ;;
 
-    msys*)
-        "/c/Program Files/Sublime Text 3/subl.exe" "${ARGS[@]}" "$@" </dev/null >/dev/null 2>&1 &
-    ;;
+        msys*)
+            "/c/Program Files/Sublime Text 3/subl.exe" ${ARGS[@]+"${ARGS[@]}"} "$@" </dev/null >/dev/null 2>&1 &
+        ;;
 
-    cygwin*)
-        "/mnt/c/Program Files/Sublime Text 3/subl.exe" "${ARGS[@]}" "$@" </dev/null >/dev/null 2>&1 &
-    ;;
+        cygwin*)
+            "/mnt/c/Program Files/Sublime Text 3/subl.exe" ${ARGS[@]+"${ARGS[@]}"} "$@" </dev/null >/dev/null 2>&1 &
+        ;;
 
-    wsl*)
-        # WSL seems to be unable to load files properly when they have absolute paths.
-        # $ "s /home/pat/foo" => fails
-        # $ "s ../foo" => ok
-        #
-        # What we want to do:
-        # exec "/mnt/c/Program Files/Sublime Text 3/subl.exe" "$@" </dev/null >/dev/null 2>&1 &
-        #
-        # Hack to make it work:
-        "/mnt/c/Program Files/Sublime Text 3/subl.exe" </dev/null >/dev/null 2>&1 &
-        for file in "$@";  do
-            if [[ ! -d "$file" ]] || [[ $# == 1 ]]; then
-                # Resolve symlinks
-                file="$(realpath -P "$file")"
+        wsl*)
+            # WSL seems to be unable to load files properly when they have absolute paths.
+            # $ "s /home/pat/foo" => fails
+            # $ "s ../foo" => ok
+            #
+            # What we want to do:
+            # exec "/mnt/c/Program Files/Sublime Text 3/subl.exe" "$@" </dev/null >/dev/null 2>&1 &
+            #
+            # Hack to make it work:
+            "/mnt/c/Program Files/Sublime Text 3/subl.exe" </dev/null >/dev/null 2>&1 &
+            for file in "$@";  do
+                if [[ ! -d "$file" ]] || [[ $# == 1 ]]; then
+                    # Resolve symlinks
+                    file="$(realpath -P "$file")"
 
-                pushd "$(dirname "$file")" &>/dev/null || exit
-                "/mnt/c/Program Files/Sublime Text 3/subl.exe" "${ARGS[@]}" "$(basename "$file")" </dev/null >/dev/null 2>&1 &
-                popd &>/dev/null || exit
-            fi
-        done
-    ;;
+                    pushd "$(dirname "$file")" &>/dev/null || exit
+                    "/mnt/c/Program Files/Sublime Text 3/subl.exe" ${ARGS[@]+"${ARGS[@]}"} "$(basename "$file")" </dev/null >/dev/null 2>&1 &
+                    popd &>/dev/null || exit
+                fi
+            done
+        ;;
 
-    *)
-        echo "Unknown OS: $MY_OSTYPE"
-        exit 1
-    ;;
-esac
+        *)
+            echo "Unknown OS: $MY_OSTYPE"
+            exit 1
+        ;;
+    esac
+}
+
+{ main "$@"; exit $?; }

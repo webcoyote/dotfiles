@@ -1,13 +1,20 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-cd "$HOME/.config"
-if [[ ! -d "fzf" ]]; then
-    git clone "https://github.com/junegunn/fzf"
-    cd "fzf"
-else
-    cd "fzf"
-    git pull
-fi
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    cd "$HOME/.config"
+    if [[ ! -d "fzf" ]]; then
+        git clone "https://github.com/junegunn/fzf"
+        cd "fzf"
+    else
+        cd "fzf"
+        git pull
+    fi
 
-./install --all
+    ./install --all
+}
+
+{ main "$@"; exit $?; }

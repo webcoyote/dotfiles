@@ -1,19 +1,26 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-# Store workspace root since git diff prints files based on root of project
-WORKSPACE_ROOT=$(git rev-parse --show-toplevel)
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # Store workspace root since git diff prints files based on root of project
+    WORKSPACE_ROOT=$(git rev-parse --show-toplevel)
 
-# get names of changed files
-# print zero-terminated filenames
-# read zero-terminated filenames and ignore escape sequences
-# and diff them
-git diff --name-status "$@" | while IFS=$'\t' read -ra tokens ; do
-    # Modified, added, or deleted files
-    if [[ ${tokens[0]} =~ ^[MAD] ]]; then
-        git difftool --no-prompt "$@" -- "${WORKSPACE_ROOT}/${tokens[1]}" &
-    # Renamed files
-    elif [[ ${tokens[0]} =~ ^R ]]; then
-        git difftool --no-prompt "$@" -- "${WORKSPACE_ROOT}/${tokens[1]}" "${WORKSPACE_ROOT}/${tokens[2]}" &
-    fi
-done
+    # get names of changed files
+    # print zero-terminated filenames
+    # read zero-terminated filenames and ignore escape sequences
+    # and diff them
+    git diff --name-status "$@" | while IFS=$'\t' read -ra tokens ; do
+        # Modified, added, or deleted files
+        if [[ ${tokens[0]} =~ ^[MAD] ]]; then
+            git difftool --no-prompt "$@" -- "${WORKSPACE_ROOT}/${tokens[1]}" &
+        # Renamed files
+        elif [[ ${tokens[0]} =~ ^R ]]; then
+            git difftool --no-prompt "$@" -- "${WORKSPACE_ROOT}/${tokens[1]}" "${WORKSPACE_ROOT}/${tokens[2]}" &
+        fi
+    done
+}
+
+{ main "$@"; exit $?; }

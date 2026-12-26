@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 # shellcheck disable=SC2016  # expanded when the trap fires
-ERR_TRAP='echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"'
+ERR_TRAP='echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"'
 # shellcheck disable=SC2064
 trap "$ERR_TRAP" ERR
 
@@ -177,28 +177,34 @@ try_backup() {
     fi
 }
 
-# Trailing underscore: avoid clashing with any name git itself might use.
-STORE_NAME="backlog_"
-COMMON=""
-TOP="$(git rev-parse --show-toplevel 2>/dev/null)" || true
-if [[ -n "$TOP" ]]; then
-    TOP="$(set -e; canonical "$TOP")"
-    COMMON="$(set -e; canonical "$(git rev-parse --path-format=absolute --git-common-dir)")"
-    STORE="$COMMON/$STORE_NAME"
-    ensure_backlog_link
-fi
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # Trailing underscore: avoid clashing with any name git itself might use.
+    STORE_NAME="backlog_"
+    COMMON=""
+    TOP="$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null)" || true
+    if [[ -n "$TOP" ]]; then
+        TOP="$(set -e; canonical "$TOP")"
+        COMMON="$(set -e; canonical "$(git rev-parse --path-format=absolute --git-common-dir)")"
+        STORE="$COMMON/$STORE_NAME"
+        ensure_backlog_link
+    fi
 
-# Back up before running (captures edits made outside the CLI) and after
-# (captures the CLI's own changes, including a fresh `backlog init`).
-try_backup
+    # Back up before running (captures edits made outside the CLI) and after
+    # (captures the CLI's own changes, including a fresh `backlog init`).
+    try_backup
 
-HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-"$(brew --prefix)"}"
-rc=0
-"$HOMEBREW_PREFIX/bin/backlog" "$@" || rc=$?
+    HOMEBREW_PREFIX="${HOMEBREW_PREFIX:-"$(brew --prefix)"}"
+    rc=0
+    "$HOMEBREW_PREFIX/bin/backlog" "$@" || rc=$?
 
-# Move a backlog that `backlog init` just created into $STORE.
-if [[ -n "$TOP" && ! -d "$STORE" ]]; then
-    ensure_backlog_link
-fi
-try_backup quiet
-exit "$rc"
+    # Move a backlog that `backlog init` just created into $STORE.
+    if [[ -n "$TOP" && ! -d "$STORE" ]]; then
+        ensure_backlog_link
+    fi
+    try_backup quiet
+    (( rc == 0 )) || exit "$rc"
+}
+
+{ main "$@"; exit $?; }

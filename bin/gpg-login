@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
 # Usage function
 usage() {
@@ -18,48 +18,52 @@ EOF
     exit 1
 }
 
-# Parse arguments
-STATUS_MODE=false
-while [[ $# -gt 0 ]]; do
-    case "$1" in
-        -s|--status)
-            STATUS_MODE=true
-            shift
-            ;;
-        -h|--help)
-            usage
-            ;;
-        *)
-            echo >&2 "Unknown option: $1"
-            usage
-            ;;
-    esac
-done
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    # Parse arguments
+    STATUS_MODE=false
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            -s|--status)
+                STATUS_MODE=true
+                shift
+                ;;
+            -h|--help)
+                usage
+                ;;
+            *)
+                echo >&2 "Unknown option: $1"
+                usage
+                ;;
+        esac
+    done
 
-# Key already cached in memory?
-RESULT=$(timeout 1 gpg-connect-agent 'keyinfo --list' /bye 2>/dev/null | \
-    awk 'BEGIN{CACHED=0} /^S/ {if($7==1){CACHED=1}} END{if(NR>0){print CACHED} else {print "none"}}' || echo "timeout")
-if [[ "$RESULT" == "1" ]]; then
-    if [[ "$STATUS_MODE" == "true" ]]; then
-        echo "true"
-    else
-        echo >&2 "gpg-login cached"
+    # Key already cached in memory?
+    RESULT=$(timeout 1 gpg-connect-agent 'keyinfo --list' /bye 2>/dev/null | \
+        awk 'BEGIN{CACHED=0} /^S/ {if($7==1){CACHED=1}} END{if(NR>0){print CACHED} else {print "none"}}' || echo "timeout")
+    if [[ "$RESULT" == "1" ]]; then
+        if [[ "$STATUS_MODE" == "true" ]]; then
+            echo "true"
+        else
+            echo >&2 "gpg-login cached"
+        fi
+        exit 0
     fi
-    exit 0
-fi
 
-# If in status mode and not cached, return false
-if [[ "$STATUS_MODE" == "true" ]]; then
-    echo "false"
-    exit 0
-fi
+    # If in status mode and not cached, return false
+    if [[ "$STATUS_MODE" == "true" ]]; then
+        echo "false"
+        exit 0
+    fi
 
-gpgconf --kill gpg-agent || true
-if ! echo "test" | gpg --clearsign ; then
-    echo >&2 "gpg-login failed"
-    exit 1
-fi
+    gpgconf --kill gpg-agent || true
+    if ! echo "test" | gpg --clearsign ; then
+        echo >&2 "gpg-login failed"
+        exit 1
+    fi
 
+    echo >&2 "gpg-login successful"
+}
 
-echo >&2 "gpg-login successful"
-exit 0
+{ main "$@"; exit $?; }

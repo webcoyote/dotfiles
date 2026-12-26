@@ -1,2 +1,11 @@
 #!/usr/bin/env bash
-wakeonlan 5c:e9:1e:79:0a:76
+set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    wakeonlan 5c:e9:1e:79:0a:76
+}
+
+{ main "$@"; exit $?; }

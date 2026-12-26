@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-exec "$SCRIPT_DIR/_install-via-appimage" krita "http://mirrors.ocf.berkeley.edu/kde/stable/krita/4.1.7/krita-4.1.7-x86_64.appimage"
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    exec "$SCRIPT_DIR/_install-via-appimage" krita "http://mirrors.ocf.berkeley.edu/kde/stable/krita/4.1.7/krita-4.1.7-x86_64.appimage"
+}
+
+{ main "$@"; exit $?; }

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# encrypt files with aes-256-cbc cipher using openssl
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
+# encrypt files with aes-256-cbc cipher using openssl
 
 function usage() {
     echo "This software uses openssl for encrypting files with the aes-256-cbc cipher"
@@ -10,21 +11,27 @@ function usage() {
     exit 0
 }
 
-if [[ $# -lt 2 ]] || [[ $1 == "--help" ]] || [[ $1 == "-h" ]]; then
-    usage
-elif [[ $1 == "-e" ]]; then
-    if [[ -f "$2" ]]; then
-        openssl aes-256-cbc -e -salt -saltlen 256 -pbkdf2 -in "$2" -out "$2.aes"
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    if [[ $# -lt 2 ]] || [[ $1 == "--help" ]] || [[ $1 == "-h" ]]; then
+        usage
+    elif [[ $1 == "-e" ]]; then
+        if [[ -f "$2" ]]; then
+            openssl aes-256-cbc -e -salt -saltlen 256 -pbkdf2 -in "$2" -out "$2.aes"
+        else
+            echo "The file '$2' does not exist!"
+        fi
+    elif [[ $1 == "-d" ]]; then
+        if [[ -f "$2" ]]; then
+            openssl aes-256-cbc -d -salt -saltlen 256 -pbkdf2 -in "$2" -out "$2.decrypt"
+        else
+            echo "The file '$2' does not exist!"
+        fi
     else
-        echo "The file '$2' does not exist!"
+        echo "This action does not exist!"
+        echo "Use ./encrypt --help to show help."
     fi
-elif [[ $1 == "-d" ]]; then
-    if [[ -f "$2" ]]; then
-        openssl aes-256-cbc -d -salt -saltlen 256 -pbkdf2 -in "$2" -out "$2.decrypt"
-    else
-        echo "The file '$2' does not exist!"
-    fi
-else
-    echo "This action does not exist!"
-    echo "Use ./encrypt --help to show help."
-fi
+}
+
+{ main "$@"; exit $?; }

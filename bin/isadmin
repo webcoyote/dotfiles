@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
-case "$OSTYPE" in
-    msys*|cygwin*)
-        if net session &>/dev/null ; then
-            echo "Administrator"
-        else
-            echo "User"
-        fi
-    ;;
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    case "$OSTYPE" in
+        msys*|cygwin*)
+            if net session &>/dev/null ; then
+                echo "Administrator"
+            else
+                echo "User"
+            fi
+        ;;
 
-    *)
-        if [[ $(id -u) -eq 0 ]]; then
-            echo "Administrator"
-        else
-            echo "User"
-        fi
-    ;;
-esac
+        *)
+            if [[ $(id -u) -eq 0 ]]; then
+                echo "Administrator"
+            else
+                echo "User"
+            fi
+        ;;
+    esac
+}
+
+{ main "$@"; exit $?; }

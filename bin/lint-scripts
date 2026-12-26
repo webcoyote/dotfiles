@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Run shellcheck on shell-scripts before commit
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
+# Run shellcheck on shell-scripts before commit
 SCRIPT_NAME="$(basename "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 # This repo is checked out as $HOME; its root has no .shellcheckrc (it would be
@@ -26,11 +26,6 @@ warn () {
     echo >&2 -e "⚠️ ${YELLOW}$*${NC}"
 }
 
-if ! command -v shellcheck &>/dev/null ; then
-    warn "$SCRIPT_NAME: shellcheck not installed; skipping checks"
-    exit 0
-fi
-
 # Function to find shell script files
 #   ^[^.]+$ - files with no dots (no extension)
 #   \.sh$   - files ending with .sh
@@ -46,55 +41,66 @@ find_shell_files() {
     fi
 }
 
-FILES=()
-if [[ $# -gt 0 ]]; then
-    # Use files specified on the command line
-    for file in "$@"; do
-        if [[ -d "$file" ]]; then
-            # Find all matching files in the directory
-            while IFS= read -r -d '' found_file; do
-                trace "Found $found_file"
-                FILES+=("$found_file")
-            done < <(find_shell_files "$file")
-        else
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
+main() {
+    if ! command -v shellcheck &>/dev/null ; then
+        warn "$SCRIPT_NAME: shellcheck not installed; skipping checks"
+        exit 0
+    fi
+
+    FILES=()
+    if [[ $# -gt 0 ]]; then
+        # Use files specified on the command line
+        for file in "$@"; do
+            if [[ -d "$file" ]]; then
+                # Find all matching files in the directory
+                while IFS= read -r -d '' found_file; do
+                    trace "Found $found_file"
+                    FILES+=("$found_file")
+                done < <(find_shell_files "$file")
+            else
+                trace "Found $file"
+                FILES+=("$file")
+            fi
+        done
+    else
+        # Find all the script files in the entire project
+        while IFS= read -r -d '' file; do
             trace "Found $file"
             FILES+=("$file")
-        fi
+        done < <(find_shell_files)
+    fi
+
+    # Scan all the files
+    EXITCODE=0
+    for file in ${FILES[@]+"${FILES[@]}"}; do
+        # Options for this repo's root and sourced startup files
+        OPTS=()
+        dir="$(cd "$(dirname "$file")" && pwd -P)"
+        [[ "$dir" != "$DOTFILES" ]] || OPTS+=(--rcfile "$SCRIPT_DIR/.shellcheckrc")
+        case "$dir/$(basename "$file")" in
+            "$DOTFILES/.profile") OPTS+=(-a -s sh) ;;
+            "$DOTFILES/.bashrc"|"$DOTFILES/.dotfiles/bash_aliases"|"$DOTFILES/.dotfiles/ssh-agent") OPTS+=(-a) ;;
+            *)
+                # Skip binary files
+                if ! grep -q 'us-ascii\|utf-8\|iso-8859' <<< "$(file --mime-encoding "$file")"; then
+                    trace "Skipping $file (binary file)"
+                    continue
+                fi
+                # Ignore files that don't have shell-script shebang: "#!...sh"
+                if ! awk 'NR==1 && /^#!/ && /sh$/{exit 0} {exit 1}' "$file" ; then
+                    trace "Skipping $file (not shell script)"
+                    continue
+                fi
+                ;;
+        esac
+
+        debug "Checking $file"
+        shellcheck ${OPTS[@]+"${OPTS[@]}"} "$file" || EXITCODE=1
     done
-else
-    # Find all the script files in the entire project
-    while IFS= read -r -d '' file; do
-        trace "Found $file"
-        FILES+=("$file")
-    done < <(find_shell_files)
-fi
 
-# Scan all the files
-EXITCODE=0
-for file in "${FILES[@]}"; do
-    # Options for this repo's root and sourced startup files
-    OPTS=()
-    dir="$(cd "$(dirname "$file")" && pwd -P)"
-    [[ "$dir" != "$DOTFILES" ]] || OPTS+=(--rcfile "$SCRIPT_DIR/.shellcheckrc")
-    case "$dir/$(basename "$file")" in
-        "$DOTFILES/.profile") OPTS+=(-a -s sh) ;;
-        "$DOTFILES/.bashrc"|"$DOTFILES/.dotfiles/bash_aliases"|"$DOTFILES/.dotfiles/ssh-agent") OPTS+=(-a) ;;
-        *)
-            # Skip binary files
-            if ! grep -q 'us-ascii\|utf-8\|iso-8859' <<< "$(file --mime-encoding "$file")"; then
-                trace "Skipping $file (binary file)"
-                continue
-            fi
-            # Ignore files that don't have shell-script shebang: "#!...sh"
-            if ! awk 'NR==1 && /^#!/ && /sh$/{exit 0} {exit 1}' "$file" ; then
-                trace "Skipping $file (not shell script)"
-                continue
-            fi
-            ;;
-    esac
+    (( EXITCODE == 0 )) || exit "$EXITCODE"
+}
 
-    debug "Checking $file"
-    shellcheck ${OPTS[@]+"${OPTS[@]}"} "$file" || EXITCODE=1
-done
-
-exit "$EXITCODE"
+{ main "$@"; exit $?; }

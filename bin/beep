@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
-trap 'echo "${BASH_SOURCE[0]}: line $LINENO: $BASH_COMMAND: exitcode $?"' ERR
+trap 'echo >&2 "❌ [${BASH_SOURCE[0]}:$LINENO]: $BASH_COMMAND: exit $?"' ERR
 
 # Clean up name by replacing hyphens and underscores with spaces
 clean_name() {
@@ -10,7 +10,7 @@ clean_name() {
 
 get_git_repo() {
     local repo=""
-    if repo=$(git rev-parse --show-toplevel 2>/dev/null); then
+    if repo=$(trap - ERR; git rev-parse --show-toplevel 2>/dev/null); then
         clean_name "$(basename "$repo")"
     else
         clean_name "$(basename "$(pwd)")"
@@ -19,7 +19,7 @@ get_git_repo() {
 
 get_git_branch() {
     local branch=""
-    if branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null); then
+    if branch=$(trap - ERR; git rev-parse --abbrev-ref HEAD 2>/dev/null); then
         clean_name "$branch"
     else
         echo ""
@@ -83,6 +83,8 @@ display_notification() {
     osascript -e "display notification \"$message\" with title \"$title\""
 }
 
+# Work goes in main, called from the last line: bash reads a script as it runs,
+# so editing this file mid-run would otherwise break it.
 main() {
     local message
     if [[ -z "${1:-}" ]]; then
@@ -94,4 +96,4 @@ main() {
     speak_text "$message"
 }
 
-main "$@"
+{ main "$@"; exit $?; }
