@@ -149,8 +149,15 @@ case "$OSTYPE" in
   ;;
 esac
 
-# goto home directory (needed for WSL)
-\cd "$HOME"
+# WSL terminals can start in a Windows directory (C:\Windows\System32 or the
+# Windows profile); move those to $HOME. Every other shell stays where it started.
+if [[ -n "${WSL_DISTRO_NAME:-}${WSL_INTEROP:-}" ]]; then
+    case "$PWD" in
+        /mnt/[a-z]|/mnt/[a-z]/|/mnt/[a-z]/[Ww]indows/[Ss]ystem32|/mnt/[a-z]/[Uu]sers/*)
+            [[ "$PWD" == /mnt/[a-z]/[Uu]sers/*/* ]] || \cd "$HOME" || true
+        ;;
+    esac
+fi
 
 # cd command should only tab-complete directories
 complete -d cd
