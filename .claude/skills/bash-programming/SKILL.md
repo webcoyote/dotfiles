@@ -49,3 +49,10 @@ resumes reading the file after `main`) and put nothing after that line. Above
 - In `{ a; b; } | …` whose result is tested, write `a && b`.
 - Never pipe into `grep -q` under pipefail (SIGPIPE): use `<<< "$var"` or `< <(cmd)`.
 - ShellCheck sourced files with `-a`/`--check-sourced`; .shellcheckrc has no key for it.
+
+## Cross-platform (macOS BSD + Linux GNU)
+
+- Use commands that behave the same on both, not `uname` branches. Homebrew GNU tools may shadow BSD ones in PATH.
+- Edit in place with `perl -pi -e`, not `sed -i` (BSD needs `-i ''`). Pass values via env: `V="$x" perl -pi -e 's/^K=.*/K=$ENV{V}/' f`. That avoids escaping and keeps secrets out of `ps`.
+- In-place edits replace a symlink with a copy: edit the target.
+- Avoid GNU-only `grep -P`, `find -printf`, `xargs -r`, `sed` `\+ \| \s`, and gawk extensions. Avoid `stat -c/-f`, `date -d/-v`, `readlink -f`, `mktemp -t`, `echo -e/-n`, `md5sum`/`sha256sum`, `pbpaste`/`open`.
