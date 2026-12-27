@@ -66,7 +66,6 @@ case "$(uname -s 2>/dev/null)" in
 
   *) ;;
 esac
-unset -f _profile_path_remove
 
 # The Nix installer will add a line similar to this one to the end of this file,
 # but we need to source it before .bashrc in order for direnv to work properly,
@@ -77,20 +76,24 @@ if [ -e "$HOME/.nix-profile/etc/profile.d/nix.sh" ]; then
     . "$HOME/.nix-profile/etc/profile.d/nix.sh"
 fi
 
-# Homebrew: set HOMEBREW_PREFIX (bash_aliases uses it). If brew is already on
-# PATH (macOS: /etc/paths.d), only export the prefix: no fork and no PATH
-# reordering. Otherwise (e.g. Linuxbrew) let `brew shellenv` add it to PATH.
+# Homebrew: put bin and sbin ahead of /usr/bin. macOS path_helper (run by
+# /etc/zprofile and /etc/profile on every login shell) adds /etc/paths.d/homebrew
+# *after* /usr/bin, so reorder every time, even when brew is already on PATH.
+# Same PATH result as `brew shellenv`, without forking brew.
 if [ -z "${HOMEBREW_PREFIX:-}" ]; then
   for _brew_prefix in /opt/homebrew /usr/local /home/linuxbrew/.linuxbrew "$HOME/.linuxbrew"; do
-    [ -x "$_brew_prefix/bin/brew" ] || continue
-    case ":$PATH:" in
-      *":$_brew_prefix/bin:"*) export HOMEBREW_PREFIX="$_brew_prefix" ;;
-      *) eval "$("$_brew_prefix/bin/brew" shellenv sh)" ;;
-    esac
-    break
+    if [ -x "$_brew_prefix/bin/brew" ]; then
+      export HOMEBREW_PREFIX="$_brew_prefix"
+      break
+    fi
   done
   unset _brew_prefix
 fi
+if [ -n "${HOMEBREW_PREFIX:-}" ]; then
+  _profile_path_remove "$HOMEBREW_PREFIX/bin" "$HOMEBREW_PREFIX/sbin"
+  export PATH="$HOMEBREW_PREFIX/bin:$HOMEBREW_PREFIX/sbin:$PATH"
+fi
+unset -f _profile_path_remove
 
 # Add my bin directory (once: nested login shells source this again)
 case ":$PATH:" in
