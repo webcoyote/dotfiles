@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Set or toggle OP_BIOMETRIC_UNLOCK_ENABLED in the current shell (bash or zsh).
+#   . bio          toggle true/false
+#   . bio on|off   set (also true/false, yes/no, 1/0, y/n, t/f, enable/disable)
+#
+# No `set -e` or traps here: this runs inside the user's interactive shell.
+
+if [[ -n "${ZSH_EVAL_CONTEXT:-}" ]]; then
+    [[ "$ZSH_EVAL_CONTEXT" == *:file* ]]
+else
+    [[ "${BASH_SOURCE[0]}" != "$0" ]]
+fi || { echo >&2 "ERROR: this script must be sourced: . $0 [y/n]"; exit 1; }
+
+__bio() {
+    local arg value toggle=
+    if [[ $# -eq 0 ]]; then
+        toggle=1
+        arg="${OP_BIOMETRIC_UNLOCK_ENABLED:-false}"
+    else
+        arg="$1"
+    fi
+
+    # Lowercase with tr: bash 3.2 has no ${arg,,} and zsh uses ${(L)arg}
+    arg="$(printf "%s" "$arg" | tr "[:upper:]" "[:lower:]")"
+
+    case "$arg" in
+        1|t|true|y|yes|on|enable|enabled)    value=true ;;
+        0|f|false|n|no|off|disable|disabled) value=false ;;
+        *)
+            echo >&2 "ERROR: expected on/off, true/false, yes/no, y/n or 1/0, got '$arg'"
+            return 1
+        ;;
+    esac
+
+    if [[ -n "$toggle" ]]; then
+        [[ "$value" == true ]] && value=false || value=true
+    fi
+
+    export OP_BIOMETRIC_UNLOCK_ENABLED="$value"
+    echo "OP_BIOMETRIC_UNLOCK_ENABLED=$value"
+}
+
+__bio "$@" || { unset -f __bio; return 1; }
+unset -f __bio
